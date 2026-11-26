@@ -1,0 +1,11 @@
+.venv/
+**/__pycache__/
+**/.ipynb_checkpoints/
+.env
+data/
+cuadernillos/
+modelamiento/
+presentacion/
+frontend/node_modules/
+app/static/
+_to_delete/

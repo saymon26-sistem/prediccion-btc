@@ -1,0 +1,90 @@
+/* Sistema visual: azul petróleo de base, ámbar Bitcoin como único acento,
+   verde agua y coral reservados para ganancia y pérdida. */
+:root {
+  --fondo: #0e2730;
+  --fondo-hondo: #0a1e25;
+  --panel: #133340;
+  --panel-claro: #1a4252;
+  --linea: #24505f;
+  --texto: #e8eef0;
+  --texto-suave: #9db2b9;
+  --ambar: #f2a33a;
+  --ambar-suave: rgba(242, 163, 58, 0.14);
+  --sube: #3fb59a;
+  --baja: #f2837a;
+
+  --letra-titulo: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --letra-texto: "Instrument Sans", "Segoe UI", sans-serif;
+
+  --radio-panel: 14px;
+  --radio-control: 999px;
+  --espacio: clamp(1rem, 2.5vw, 1.75rem);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--letra-texto);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--letra-titulo);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+h2 { font-size: clamp(1.35rem, 2.4vw, 1.75rem); }
+h3 { font-size: 1.1rem; }
+p { margin: 0; max-width: 72ch; }
+
+a { color: var(--ambar); }
+:focus-visible { outline: 2px solid var(--ambar); outline-offset: 3px; }
+
+.cifra { font-family: var(--letra-titulo); font-variant-numeric: tabular-nums; }
+.sube { color: var(--sube); }
+.baja { color: var(--baja); }
+.suave { color: var(--texto-suave); }
+
+.contenedor { width: min(1240px, 100% - 2 * var(--espacio)); margin-inline: auto; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-panel);
+  padding: clamp(1rem, 2vw, 1.5rem);
+}
+.panel > h2, .panel > h3 { margin-bottom: 0.9rem; }
+
+.seccion { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio); padding-block: var(--espacio) calc(var(--espacio) * 2); }
+.rejilla-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px;
+  background: var(--linea); border: 1px solid var(--linea); border-radius: var(--radio-panel); overflow: hidden; }
+.dos-columnas { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--espacio); }
+@media (max-width: 900px) { .dos-columnas { grid-template-columns: minmax(0, 1fr); } }
+
+.tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+.tabla th { text-align: left; font-weight: 500; color: var(--texto-suave); padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--linea); }
+.tabla td { padding: 0.55rem 0.75rem; border-bottom: 1px solid rgba(36, 80, 95, 0.5); }
+.tabla td.num, .tabla th.num { text-align: right; }
+.tabla-desplazable { overflow-x: auto; }
+.tabla-desplazable .tabla { min-width: 480px; }
+
+.boton {
+  font: inherit; font-weight: 500; color: var(--texto); background: var(--panel-claro);
+  border: 1px solid var(--linea); border-radius: var(--radio-control); padding: 0.45rem 1rem; cursor: pointer;
+}
+.boton:hover { border-color: var(--ambar); }
+
+.nota { font-size: 0.88rem; color: var(--texto-suave); }
+.resumen-grafico { font-size: 0.92rem; margin-top: 0.75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

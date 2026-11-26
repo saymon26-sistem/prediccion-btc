@@ -1,0 +1,18 @@
+# Despliegue en Render (plan gratis) con Docker: New → Blueprint → conectar el repositorio.
+services:
+  - type: web
+    name: prediccion-btc
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/salud
+    envVars:
+      - key: BOT_INICIO          # fecha desde la que el bot reconstruye su historial
+        value: "2026-11-01"
+      - key: SALDO_INICIAL
+        value: "1000"
+      - key: FRACCION_OPERACION
+        value: "0.5"
+      - key: TELEGRAM_TOKEN      # se escriben a mano en el panel de Render (son secretos)
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false

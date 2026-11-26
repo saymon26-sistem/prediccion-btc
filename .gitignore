@@ -1,0 +1,33 @@
+# Entorno
+.venv/
+.venv-pycaret/
+__pycache__/
+.ipynb_checkpoints/
+.env
+
+# Datos descargados y generados (se reconstruyen con los cuadernillos 01 a 03)
+data/raw/*
+data/modificado/*
+data/train_test/*
+!data/raw/.gitkeep
+!data/modificado/.gitkeep
+!data/train_test/.gitkeep
+
+# Modelos intermedios (dependen de la versión de scikit-learn; se regeneran con modelamiento/02)
+models/candidatos.joblib
+
+# Editores
+.vscode/
+.idea/
+
+# Aplicación web
+frontend/node_modules/
+app/static/
+
+# Carpetas de trabajo que no hacen parte del entregable
+_to_delete/
+proyectobitcoin_web/
+Claude outputs/
+notebooks/
+data/processed/
+*.zip

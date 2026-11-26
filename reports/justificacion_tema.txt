@@ -1,0 +1,58 @@
+PROYECTO DE ANÁLISIS DE DATOS - JUSTIFICACIÓN DEL TEMA
+Predicción de movimientos de Bitcoin (BTC/USDT) con machine learning
+Simon Hurtado - Ingeniería de Sistemas
+
+PREGUNTA DEL PROYECTO
+¿El precio de Bitcoin subirá en las próximas 4 horas más de lo que normalmente se mueve?
+(más de 1 desviación esperada según la volatilidad reciente; así la pregunta se adapta a
+periodos tranquilos y agitados)
+Clasificación binaria evaluada con F1, con un modelo desplegado en una aplicación web.
+
+POR QUÉ ESCOGIMOS ESTE TEMA
+
+1. Datos reales, abundantes y gratuitos
+   - Binance publica el histórico completo de velas en data.binance.vision, sin registro ni API key.
+   - Con velas de 1 hora desde 2021 hay más de 50.000 registros: suficiente para entrenar y validar modelos.
+   - Los datos están limpios y bien estructurados, pero igual exigen un trabajo real de calidad
+     (horas faltantes por mantenimientos, cambio de milisegundos a microsegundos en 2025).
+
+2. Cumple naturalmente los dos requisitos del curso
+   - Machine learning: es un problema de clasificación supervisada, con la misma métrica (F1) que
+     trabajamos en la competencia del CDT.
+   - Despliegue web: la API pública de Binance entrega las velas más recientes, así que la aplicación
+     puede predecir con datos en vivo y no con valores digitados a mano.
+
+3. Exige un análisis de datos riguroso
+   - Series de tiempo: no se puede partir la muestra al azar; hay que validar por fechas.
+   - Fuga de información (data leakage): las variables solo pueden usar datos pasados. Es el mismo
+     cuidado que tuvimos con la variable `duration` en la competencia.
+   - Los retornos no son normales (colas pesadas), la volatilidad se agrupa y la proporción de la
+     clase positiva cambia entre años. Todo eso se puede mostrar y justificar en el EDA.
+
+4. Ingeniería de variables con sentido de negocio
+   - Se construyen indicadores técnicos usados en la práctica (RSI, MACD, Bandas de Bollinger,
+     volumen relativo, volatilidad) y el EDA permite medir cuáles aportan información real.
+
+5. Resultado honesto y defendible
+   - Predecir la dirección del precio es muy difícil: un mercado tan líquido es casi eficiente.
+     El proyecto no promete "ganarle al mercado"; mide cuánto mejora el modelo frente a un baseline.
+     Si la mejora es pequeña, también es una conclusión válida y sustentada con datos.
+
+6. Relevancia y aplicación personal
+   - Se conecta con un proyecto personal en desarrollo: un bot de trading algorítmico en Binance que
+     combina indicadores técnicos con un modelo de Random Forest. Lo aprendido aquí se reutiliza allá.
+   - El repositorio y la aplicación desplegada quedan como pieza de portafolio (Hurtado Systems).
+
+7. Más interesante que las alternativas evaluadas
+   - YouTube Trending: el dataset quedó congelado porque YouTube retiró las páginas públicas de
+     Trending en julio de 2025; la app solo podría recibir datos digitados a mano.
+   - TikTok (claim vs. opinion): es un dataset de curso muy usado y poco original.
+
+PLAN GENERAL
+1. EDA (notebook actual): calidad de datos, distribución de retornos, volatilidad, estacionalidad,
+   balance de la variable objetivo y relación de los indicadores con el objetivo.
+2. Modelado: partición temporal con embargo, búsqueda de hiperparámetros con validación cruzada
+   temporal, diagnóstico de sobreajuste/subajuste, Regresión Logística, Random Forest y XGBoost,
+   ajuste del umbral para maximizar F1 y simulación con comisiones.
+3. Despliegue: aplicación en Streamlit publicada en Streamlit Community Cloud, que consulta las
+   últimas velas de Binance y muestra la predicción con su probabilidad.

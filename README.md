@@ -1,0 +1,91 @@
+# Predicción de movimientos de Bitcoin (BTC/USDT) con Machine Learning
+
+Proyecto de Análisis de Datos · Simon Hurtado · Ingeniería de Sistemas, Fundación Universitaria Los Libertadores
+
+**Pregunta:** ¿el precio de Bitcoin subirá en las próximas 4 horas más de lo que normalmente se mueve (más de 1 desviación esperada según la volatilidad reciente)?
+Clasificación binaria supervisada (métrica F1) con datos horarios de Binance desde 2021, desplegada en una aplicación web.
+
+## Estructura
+
+```
+proyectobitcoin/
+├── data/
+│   ├── raw/                   # zips originales de Binance (no se modifican)
+│   ├── modificado/            # velas limpias y dataset con variables y objetivo
+│   └── train_test/            # entrenamiento (2021-2024), validación (2025) y prueba (2026)
+├── cuadernillos/
+│   ├── 01_exploracion.ipynb   # descarga, calidad y análisis exploratorio
+│   ├── 02_limpieza.ipynb      # limpieza → data/modificado
+│   └── 03_preparacion.ipynb   # variables, objetivo, selección y partición → data/train_test
+├── modelamiento/
+│   ├── 01_pycaret_comparacion.ipynb          # compara 12 clasificadores (Python 3.11)
+│   ├── 02_random_forest_hiperparametros.ipynb # búsqueda de hiperparámetros y diagnóstico
+│   └── 03_evaluacion.ipynb                   # prueba, significancia, calibración, simulación y modelo final
+├── src/                       # funciones reutilizables (datos, variables, modelado, gráficos)
+├── config/parametros.py       # rutas, periodo de datos y definición del objetivo
+├── models/                    # modelo final (json + metadatos) para la web
+├── reports/                   # figuras y justificación del tema
+├── presentacion/              # diapositivas de la exposición
+├── app/ · frontend/           # aplicación web (FastAPI + Vue) con bot simulado
+├── Dockerfile · render.yaml   # despliegue
+├── requirements.txt           # notebooks
+└── requirements-app.txt       # aplicación web
+```
+
+## Cómo ejecutar
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Ejecutar los notebooks **en orden**, cada uno desde su carpeta:
+
+1. `cuadernillos/01_exploracion` → `02_limpieza` → `03_preparacion` (el 01 descarga los datos la primera vez).
+2. `modelamiento/01_pycaret_comparacion` usa un entorno aparte con **Python 3.11**, porque PyCaret no funciona en versiones nuevas. Las instrucciones están en el propio notebook.
+3. `modelamiento/02_random_forest_hiperparametros` → `03_evaluacion` (este último exporta el modelo de la web).
+
+## Fuente de datos
+[Binance Public Data](https://data.binance.vision) — velas (*klines*) spot mensuales, públicas y sin API key.
+
+## Aplicación web
+
+Web propia (sin plantillas ni constructores de páginas): **FastAPI** en el backend y **Vue 3** en el frontend.
+
+| Sección | Qué muestra |
+|---|---|
+| Ahora | Probabilidad calibrada de una subida fuerte en las próximas 4 h, señal, precio y actividad en vivo |
+| Bot simulado | Valor, ganancias y pérdidas, posición abierta, comparación con mantener BTC y todas las operaciones |
+| ¿Retirar o dejar? | Análisis de si conviene retirar ganancias: suerte frente a ventaja real (intervalo de confianza), caída desde el máximo |
+| Cómo se evaluó | Resultados de `modelamiento/03_evaluacion`: F1, significancia, diagnóstico de ajuste, importancia de variables, simulación con costos |
+| Proyecto | Metodología, limitaciones y configuración |
+
+**Bot simulado (paper trading):** opera con dinero ficticio sobre precios reales de Binance. Con cada señal compra con una
+fracción del efectivo y vende 4 horas después, pagando comisión y deslizamiento. Es **determinista**: al arrancar
+reconstruye todo su historial desde `BOT_INICIO`, así no pierde nada aunque el servidor se reinicie.
+
+### Ejecutar en local
+
+```bash
+pip install -r requirements.txt -r requirements-app.txt
+cd frontend && npm install && npm run build && cd ..   # compila la web en app/static
+uvicorn app.main:app --reload                          # http://localhost:8000
+```
+Para desarrollar la interfaz con recarga automática: `npm run dev` dentro de `frontend/` (abre http://localhost:5173).
+Sin internet: `FUENTE_DATOS=archivo` usa `data/modificado/btcusdt_1h_limpio.parquet`.
+
+### Avisos por Telegram (opcional)
+1. En Telegram, habla con **@BotFather**, envía `/newbot` y copia el *token* que te da.
+2. Escríbele cualquier mensaje a tu bot nuevo.
+3. Abre `https://api.telegram.org/bot<TOKEN>/getUpdates` en el navegador y copia el número de `"chat":{"id": ...}`.
+4. Copia `.env.ejemplo` como `.env` y completa `TELEGRAM_TOKEN` y `TELEGRAM_CHAT_ID`.
+5. Prueba: `python -m app.notificaciones` (debe llegarte un mensaje).
+
+### Desplegar en Render (gratis)
+1. Sube el proyecto a GitHub (los datos y el `.env` no se suben; los modelos sí).
+2. En Render: **New → Blueprint** → elige el repositorio. Render lee `render.yaml` y construye el `Dockerfile`.
+3. En el servicio, pestaña **Environment**, escribe `TELEGRAM_TOKEN` y `TELEGRAM_CHAT_ID`.
+4. El plan gratis apaga el servidor tras 15 minutos sin visitas. El bot no pierde historial (lo reconstruye al
+   despertar), pero los avisos de Telegram solo llegan mientras está encendido. Para mantenerlo activo, configura un
+   monitor gratuito (por ejemplo UptimeRobot) que visite `https://<tu-app>.onrender.com/api/salud` cada 10 minutos.
