@@ -1,11 +1,11 @@
-# Dependencias de la aplicación web (las usa el Dockerfile)
-fastapi>=0.115
-uvicorn[standard]>=0.30
-httpx>=0.27
-python-dotenv>=1.0
-pandas>=2.2
-numpy>=1.26
-scikit-learn>=1.5
-xgboost>=2.1
-joblib>=1.4
-requests>=2.31
+# Dependencias de la aplicación web (las usa el Dockerfile, con Python 3.12)
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+httpx==0.29.0
+python-dotenv==1.2.3
+pandas==3.0.5
+numpy==2.5.3
+scikit-learn==1.9.1
+xgboost==3.4.1
+joblib==1.6.0
+requests==2.34.2  # la usa src/datos.py, que la app importa al leer velas

@@ -53,11 +53,15 @@ prediccion-btc/
 ├── presentacion/              # diapositivas de la exposición
 ├── app/ · frontend/           # aplicación web (FastAPI + Vue) con bot simulado
 ├── Dockerfile · render.yaml   # despliegue
-├── requirements.txt           # notebooks
-└── requirements-app.txt       # aplicación web
+├── tests/                     # pruebas automáticas (pytest) con velas de ejemplo en tests/datos/
+├── requirements.txt           # notebooks y pruebas (Python 3.13)
+├── requirements-pycaret.txt   # entorno aparte de PyCaret (Python 3.11)
+└── requirements-app.txt       # aplicación web (Python 3.12, Docker)
 ```
 
 ## Cómo ejecutar
+
+Los resultados se reproducen con **Python 3.13** y las versiones exactas de `requirements.txt` (pandas 3.0.5, scikit-learn 1.9.1, xgboost 3.4.1). Con otras versiones, algunos valores de XGBoost pueden variar en la tercera cifra decimal.
 
 ```powershell
 python -m venv .venv
@@ -68,9 +72,31 @@ pip install -r requirements.txt
 Ejecutar los notebooks **en orden**, cada uno desde su carpeta:
 
 1. `cuadernillos/01_exploracion` → `02_limpieza` → `03_preparacion` (el 01 descarga los datos la primera vez).
-2. `modelamiento/01_pycaret_comparacion` usa un entorno aparte con **Python 3.11**, porque PyCaret no funciona en versiones nuevas. Las instrucciones están en el propio notebook.
+2. `modelamiento/01_pycaret_comparacion` usa un entorno aparte con **Python 3.11**, porque PyCaret no funciona en versiones nuevas. Sus versiones exactas están en `requirements-pycaret.txt` (PyCaret 3.3.2, scikit-learn 1.4.2, pandas 2.1.4, numpy 1.26.4, LightGBM 4.7.0):
+   ```powershell
+   py -3.11 -m venv .venv-pycaret
+   .venv-pycaret\Scripts\activate
+   pip install -r requirements-pycaret.txt
+   python -m ipykernel install --user --name pycaret311 --display-name "Python 3.11 (PyCaret)"
+   ```
+   Luego se elige el kernel **Python 3.11 (PyCaret)** para ese notebook.
 3. `modelamiento/02_random_forest_hiperparametros` → `03_evaluacion` (este último exporta el modelo de la web).
 4. Análisis complementarios, que no modifican el modelo: `modelamiento/04_desbalance` y `05_direccion_y_lineas_base`.
+
+### Pruebas automáticas
+
+Comprueban tres garantías del proyecto, **sin internet** y sin ejecutar los notebooks, con un mes real de velas de ejemplo (`tests/datos/`):
+
+| Archivo | Qué comprueba |
+|---|---|
+| `tests/test_causalidad.py` | Ninguna variable mira el futuro: al quitar las velas posteriores, las variables de cada hora no cambian |
+| `tests/test_app.py` | La aplicación web lee las velas y calcula exactamente las mismas variables que el entrenamiento |
+| `tests/test_particion.py` | La partición temporal no mezcla periodos y respeta el embargo de 4 horas |
+
+```powershell
+pip install -r requirements.txt -r requirements-app.txt
+python -m pytest
+```
 
 ## Fuente de datos
 [Binance Public Data](https://data.binance.vision) — velas (*klines*) spot mensuales, públicas y sin API key.
