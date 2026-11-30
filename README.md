@@ -5,6 +5,18 @@ Proyecto de Análisis de Datos · Simon Hurtado · Ingeniería de Sistemas, Fund
 **Pregunta:** ¿el precio de Bitcoin subirá en las próximas 4 horas más de lo que normalmente se mueve (más de 1 desviación esperada según la volatilidad reciente)?
 Clasificación binaria supervisada (métrica F1) con datos horarios de Binance desde 2021, desplegada en una aplicación web.
 
+## Resultados
+
+Evaluación final en **prueba (enero–octubre 2026)**, con datos que ningún paso anterior usó (`modelamiento/03_evaluacion` y `05_direccion_y_lineas_base`):
+
+- **Desempeño:** F1 ≈ 0,30 frente a 0,24 de la línea base "siempre sube"; PR-AUC ≈ 0,22 frente a 0,136 del azar; ROC-AUC ≈ 0,66. La mejora sobre "siempre sube" es estadísticamente significativa.
+- **Anticipa CUÁNDO, no HACIA DÓNDE.** Con la misma probabilidad, el ROC-AUC es 0,660 para subidas fuertes, 0,632 para bajadas fuertes y 0,674 para movimientos fuertes en cualquier dirección; la diferencia entre subidas y bajadas no es significativa. Tras una señal aumentan casi por igual las subidas (13,6 % → 20,8 %) y las bajadas fuertes (13,9 % → 19,8 %), y el retorno medio a 4 h es prácticamente cero.
+- **Mejora pequeña pero medible sobre reglas simples.** Una regresión logística con solo `vol_24h_rel` logra ROC-AUC 0,605, y con la hora del día 0,62–0,63; XGBoost (0,660) las supera de forma significativa en ROC-AUC.
+- **Elección del modelo:** en validación, XGBoost, Random Forest y la regresión logística empatan estadísticamente en F1.
+- **Valor económico:** con comisión y deslizamiento ninguna estrategia de compra es rentable.
+
+**Recomendación:** usar el modelo como **alerta de volatilidad** para la gestión de riesgo, no como señal de compra.
+
 ## Estructura
 
 ```
@@ -22,7 +34,8 @@ proyectobitcoin/
 │   ├── 01_pycaret_comparacion.ipynb          # compara 12 clasificadores (Python 3.11)
 │   ├── 02_random_forest_hiperparametros.ipynb # búsqueda de hiperparámetros y diagnóstico
 │   ├── 03_evaluacion.ipynb                   # prueba, significancia, calibración, simulación y modelo final
-│   └── 04_desbalance.ipynb                   # ¿hace falta tratar el desbalance? pesos, submuestreo y SMOTE
+│   ├── 04_desbalance.ipynb                   # ¿hace falta tratar el desbalance? pesos, submuestreo y SMOTE
+│   └── 05_direccion_y_lineas_base.ipynb      # ¿predice la dirección? y comparación con reglas simples
 ├── src/                       # funciones reutilizables (datos, variables, modelado, gráficos)
 ├── config/parametros.py       # rutas, periodo de datos y definición del objetivo
 ├── models/                    # modelo final (json + metadatos) para la web
@@ -47,6 +60,7 @@ Ejecutar los notebooks **en orden**, cada uno desde su carpeta:
 1. `cuadernillos/01_exploracion` → `02_limpieza` → `03_preparacion` (el 01 descarga los datos la primera vez).
 2. `modelamiento/01_pycaret_comparacion` usa un entorno aparte con **Python 3.11**, porque PyCaret no funciona en versiones nuevas. Las instrucciones están en el propio notebook.
 3. `modelamiento/02_random_forest_hiperparametros` → `03_evaluacion` (este último exporta el modelo de la web).
+4. Análisis complementarios, que no modifican el modelo: `modelamiento/04_desbalance` y `05_direccion_y_lineas_base`.
 
 ## Fuente de datos
 [Binance Public Data](https://data.binance.vision) — velas (*klines*) spot mensuales, públicas y sin API key.
