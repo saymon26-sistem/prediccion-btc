@@ -91,3 +91,18 @@ def agregar_objetivo(velas: pd.DataFrame, horizonte_h: int, umbral_sigmas: float
         retorno_normalizado=retorno_normalizado,
         objetivo=(retorno_normalizado > umbral_sigmas).astype("Int64").where(retorno_normalizado.notna()),
     )
+
+
+def construir_dataset(velas: pd.DataFrame, horizonte_h: int, umbral_sigmas: float) -> pd.DataFrame:
+    """Variables y objetivo de cada vela, sin las filas que no tienen historia u objetivo suficientes.
+
+    Es el conjunto de datos del modelo (cuadernillo 03). Se descartan las primeras filas, porque las
+    ventanas móviles necesitan hasta 7 días de historia, y las últimas `horizonte_h`, sin objetivo.
+    """
+    return (
+        velas
+        .pipe(preparar_variables)
+        .pipe(agregar_objetivo, horizonte_h, umbral_sigmas)
+        .dropna(subset=VARIABLES + VARIABLES_CALENDARIO + ["objetivo"])
+        .astype({"objetivo": "int64"})
+    )

@@ -5,10 +5,32 @@ Proyecto de Análisis de Datos · Simon Hurtado · Ingeniería de Sistemas, Fund
 **Pregunta:** ¿el precio de Bitcoin subirá en las próximas 4 horas más de lo que normalmente se mueve (más de 1 desviación esperada según la volatilidad reciente)?
 Clasificación binaria supervisada (métrica F1) con datos horarios de Binance desde 2021, desplegada en una aplicación web.
 
+## Resultados
+
+Evaluación final en **prueba (enero–octubre 2026)**, con datos que ningún paso anterior usó (`modelamiento/03_evaluacion` y `05_direccion_y_lineas_base`):
+
+- **Desempeño:** F1 ≈ 0,30 frente a 0,24 de la línea base "siempre sube"; PR-AUC ≈ 0,22 frente a 0,136 del azar; ROC-AUC ≈ 0,66. La mejora sobre "siempre sube" es estadísticamente significativa.
+- **Anticipa CUÁNDO, no HACIA DÓNDE.** Con la misma probabilidad, el ROC-AUC es 0,660 para subidas fuertes, 0,632 para bajadas fuertes y 0,674 para movimientos fuertes en cualquier dirección; la diferencia entre subidas y bajadas no es significativa. Tras una señal aumentan casi por igual las subidas (13,6 % → 20,8 %) y las bajadas fuertes (13,9 % → 19,8 %), y el retorno medio a 4 h es prácticamente cero.
+- **Mejora pequeña pero medible sobre reglas simples.** Una regresión logística con solo `vol_24h_rel` logra ROC-AUC 0,605, y con la hora del día 0,62–0,63; XGBoost (0,660) las supera de forma significativa en ROC-AUC.
+- **Elección del modelo:** en validación, XGBoost, Random Forest y la regresión logística empatan estadísticamente en F1.
+- **Valor económico:** con comisión y deslizamiento ninguna estrategia de compra es rentable.
+
+**Recomendación:** usar el modelo como **alerta de volatilidad** para la gestión de riesgo, no como señal de compra.
+
+## Limitaciones
+
+Detalladas en `modelamiento/03_evaluacion` (sección 10.3). Ninguna cambia las conclusiones:
+
+- **La exploración usó todo el periodo, incluida la prueba.** Solo orientó decisiones cualitativas (variables de calendario y descarte de redundantes); el descarte se confirmó con validación cruzada solo en entrenamiento.
+- **La validación 2025 se usó para elegir modelo, umbral, calibrador y cuantiles de la simulación.** Son pocas elecciones y la prueba 2026 no intervino; sus cifras quedan muy cerca de las de validación.
+- **PyCaret valida sin separación entre pliegues.** Afecta ≈ 0,07 % de cada pliegue y solo se usó para preseleccionar familias de modelos.
+- **`shift(-4)` cuenta filas, no horas.** Junto a los 7 huecos (16 horas faltantes) el horizonte real es de 5 a 8 h, en 28 de 50.932 filas (0,055 %), todas de entrenamiento.
+- **Inherentes:** la señal es débil porque el mercado es casi eficiente, y los costos de operar superan la ventaja estadística.
+
 ## Estructura
 
 ```
-proyectobitcoin/
+prediccion-btc/
 ├── data/
 │   ├── raw/                   # zips originales de Binance (no se modifican)
 │   ├── modificado/            # velas limpias y dataset con variables y objetivo
@@ -22,7 +44,8 @@ proyectobitcoin/
 │   ├── 01_pycaret_comparacion.ipynb          # compara 12 clasificadores (Python 3.11)
 │   ├── 02_random_forest_hiperparametros.ipynb # búsqueda de hiperparámetros y diagnóstico
 │   ├── 03_evaluacion.ipynb                   # prueba, significancia, calibración, simulación y modelo final
-│   └── 04_desbalance.ipynb                   # ¿hace falta tratar el desbalance? pesos, submuestreo y SMOTE
+│   ├── 04_desbalance.ipynb                   # ¿hace falta tratar el desbalance? pesos, submuestreo y SMOTE
+│   └── 05_direccion_y_lineas_base.ipynb      # ¿predice la dirección? y comparación con reglas simples
 ├── src/                       # funciones reutilizables (datos, variables, modelado, gráficos)
 ├── config/parametros.py       # rutas, periodo de datos y definición del objetivo
 ├── models/                    # modelo final (json + metadatos) para la web
@@ -30,11 +53,15 @@ proyectobitcoin/
 ├── presentacion/              # diapositivas de la exposición
 ├── app/ · frontend/           # aplicación web (FastAPI + Vue) con bot simulado
 ├── Dockerfile · render.yaml   # despliegue
-├── requirements.txt           # notebooks
-└── requirements-app.txt       # aplicación web
+├── tests/                     # pruebas automáticas (pytest) con velas de ejemplo en tests/datos/
+├── requirements.txt           # notebooks y pruebas (Python 3.13)
+├── requirements-pycaret.txt   # entorno aparte de PyCaret (Python 3.11)
+└── requirements-app.txt       # aplicación web (Python 3.12, Docker)
 ```
 
 ## Cómo ejecutar
+
+Los resultados se reproducen con **Python 3.13** y las versiones exactas de `requirements.txt` (pandas 3.0.5, scikit-learn 1.9.1, xgboost 3.4.1). Con otras versiones, algunos valores de XGBoost pueden variar en la tercera cifra decimal.
 
 ```powershell
 python -m venv .venv
@@ -45,8 +72,31 @@ pip install -r requirements.txt
 Ejecutar los notebooks **en orden**, cada uno desde su carpeta:
 
 1. `cuadernillos/01_exploracion` → `02_limpieza` → `03_preparacion` (el 01 descarga los datos la primera vez).
-2. `modelamiento/01_pycaret_comparacion` usa un entorno aparte con **Python 3.11**, porque PyCaret no funciona en versiones nuevas. Las instrucciones están en el propio notebook.
+2. `modelamiento/01_pycaret_comparacion` usa un entorno aparte con **Python 3.11**, porque PyCaret no funciona en versiones nuevas. Sus versiones exactas están en `requirements-pycaret.txt` (PyCaret 3.3.2, scikit-learn 1.4.2, pandas 2.1.4, numpy 1.26.4, LightGBM 4.7.0):
+   ```powershell
+   py -3.11 -m venv .venv-pycaret
+   .venv-pycaret\Scripts\activate
+   pip install -r requirements-pycaret.txt
+   python -m ipykernel install --user --name pycaret311 --display-name "Python 3.11 (PyCaret)"
+   ```
+   Luego se elige el kernel **Python 3.11 (PyCaret)** para ese notebook.
 3. `modelamiento/02_random_forest_hiperparametros` → `03_evaluacion` (este último exporta el modelo de la web).
+4. Análisis complementarios, que no modifican el modelo: `modelamiento/04_desbalance` y `05_direccion_y_lineas_base`.
+
+### Pruebas automáticas
+
+Comprueban tres garantías del proyecto, **sin internet** y sin ejecutar los notebooks, con un mes real de velas de ejemplo (`tests/datos/`):
+
+| Archivo | Qué comprueba |
+|---|---|
+| `tests/test_causalidad.py` | Ninguna variable mira el futuro: al quitar las velas posteriores, las variables de cada hora no cambian |
+| `tests/test_app.py` | La aplicación web lee las velas y calcula exactamente las mismas variables que el entrenamiento |
+| `tests/test_particion.py` | La partición temporal no mezcla periodos y respeta el embargo de 4 horas |
+
+```powershell
+pip install -r requirements.txt -r requirements-app.txt
+python -m pytest
+```
 
 ## Fuente de datos
 [Binance Public Data](https://data.binance.vision) — velas (*klines*) spot mensuales, públicas y sin API key.
@@ -57,15 +107,17 @@ Web propia (sin plantillas ni constructores de páginas): **FastAPI** en el back
 
 | Sección | Qué muestra |
 |---|---|
-| Ahora | Probabilidad calibrada de una subida fuerte en las próximas 4 h, señal, precio y actividad en vivo |
-| Bot simulado | Valor, ganancias y pérdidas, posición abierta, comparación con mantener BTC y todas las operaciones |
+| Ahora | Alerta de movimiento fuerte: probabilidad calibrada del modelo para las próximas 4 h (anticipa la intensidad, no la dirección), precio y actividad en vivo |
+| Bot simulado | Experimento que muestra que usar el modelo como señal de compra no es rentable: valor, ganancias y pérdidas, posición abierta, comparación con mantener BTC y todas las operaciones |
 | ¿Retirar o dejar? | Análisis de si conviene retirar ganancias: suerte frente a ventaja real (intervalo de confianza), caída desde el máximo |
-| Cómo se evaluó | Resultados de `modelamiento/03_evaluacion`: F1, significancia, diagnóstico de ajuste, importancia de variables, simulación con costos |
+| Cómo se evaluó | Resultados de `modelamiento/03_evaluacion` y `05_direccion_y_lineas_base`: F1, significancia, diagnóstico de ajuste, importancia de variables, dirección del movimiento y simulación con costos |
 | Proyecto | Metodología, limitaciones y configuración |
 
-**Bot simulado (paper trading):** opera con dinero ficticio sobre precios reales de Binance. Con cada señal compra con una
-fracción del efectivo y vende 4 horas después, pagando comisión y deslizamiento. Es **determinista**: al arrancar
-reconstruye todo su historial desde `BOT_INICIO`, así no pierde nada aunque el servidor se reinicie.
+**Bot simulado (paper trading):** opera con dinero ficticio sobre precios reales de Binance. Con cada alerta del modelo
+compra con una fracción del efectivo y vende 4 horas después, pagando comisión y deslizamiento. Es un **experimento**: muestra
+que usar el modelo como señal de compra no es rentable, porque tras una alerta solo el ≈ 51 % de los movimientos fuertes es
+al alza. Es **determinista**: al arrancar reconstruye todo su historial desde `BOT_INICIO`, así no pierde nada aunque el
+servidor se reinicie.
 
 ### Ejecutar en local
 

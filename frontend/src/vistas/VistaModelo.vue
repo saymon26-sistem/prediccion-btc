@@ -5,6 +5,7 @@ import { COLORES } from "../colores";
 import Cifra from "../componentes/Cifra.vue";
 import Grafico from "../componentes/Grafico.vue";
 import { numero, pct } from "../formato";
+import { DIRECCION } from "../hallazgos";
 
 const m = computed(() => almacen.modelo);
 const LINEA_BASE = "Línea base: siempre sube";
@@ -16,6 +17,8 @@ const NOMBRES = {
 };
 const FIGURAS = [
   // [archivo, descripción, ¿ancha?]
+  ["21_direccion_movimientos.png", "El mismo modelo anticipa casi igual subidas y bajadas fuertes; tras una alerta aumentan las dos.", true],
+  ["22_lineas_base.png", "Frente a reglas simples de volatilidad y hora del día, el modelo mejora poco pero de forma medible.", true],
   ["12_curva_complejidad.png", "Curva de complejidad: con árboles más profundos el modelo memoriza (sobreajuste); la profundidad elegida está donde la validación es máxima y la brecha mínima."],
   ["17_calibracion.png", "Calibración: tras la corrección, cuando el modelo dice 20 % la subida fuerte ocurre cerca del 20 % de las veces."],
   ["14_matriz_curva_pr.png", "Matriz de confusión y curva precisión–recall en 2026, datos que el modelo nunca vio.", true],
@@ -60,7 +63,8 @@ const graficoImportancia = computed(() => {
       <p class="suave">
         El modelo ({{ m.nombre }}) estima la probabilidad de que Bitcoin suba más de una desviación esperada en las
         próximas {{ m.horizonte_h }} horas. Se entrenó con datos de 2021 a 2024, se ajustó con 2025 y se evaluó con
-        2026, un año que no vio en ningún momento. Todo lo que sigue son resultados de esa evaluación.
+        2026, un año que no vio en ningún momento. Todo lo que sigue son resultados de esa evaluación. La conclusión
+        principal: anticipa <strong>cuándo</strong> habrá un movimiento fuerte, no <strong>hacia dónde</strong>.
       </p>
     </div>
 
@@ -68,7 +72,7 @@ const graficoImportancia = computed(() => {
       <Cifra nombre="F1 del modelo" :valor="numero(metricas.F1, 3)" :detalle="`Línea base: ${numero(base.F1, 3)}`" tono="sube" />
       <Cifra nombre="Mejora sobre la línea base" :valor="`+${numero(m.mejora_f1.mejora, 3)}`" tono="sube"
              :detalle="`IC 95 %: +${numero(m.mejora_f1.ic_inferior, 3)} a +${numero(m.mejora_f1.ic_superior, 3)}`" />
-      <Cifra nombre="Aciertos cuando dice “sube”" :valor="pct(metricas['precisión'] * 100, 1)"
+      <Cifra nombre="Subidas fuertes tras una alerta" :valor="pct(metricas['precisión'] * 100, 1)"
              :detalle="`Al azar: ${pct(base['precisión'] * 100, 1)}`" />
       <Cifra nombre="Capacidad de ordenar (ROC-AUC)" :valor="numero(metricas['ROC-AUC'], 3)" detalle="0,5 es azar; 1 es perfecto" />
     </div>
@@ -82,7 +86,7 @@ const graficoImportancia = computed(() => {
         </p>
       </div>
       <div class="panel">
-        <h3>Ni sobreajuste ni subajuste</h3>
+        <h3>Sin señales de sobreajuste</h3>
         <div class="tabla-desplazable">
         <table class="tabla">
           <thead><tr><th>ROC-AUC</th><th class="num">Entrenamiento</th><th class="num">Validación</th><th class="num">Prueba</th></tr></thead>
@@ -122,7 +126,28 @@ const graficoImportancia = computed(() => {
     </div>
 
     <div class="panel">
-      <h3>¿Se puede ganar dinero con estas señales?</h3>
+      <h3>¿Anticipa la dirección?</h3>
+      <div class="tabla-desplazable">
+        <table class="tabla">
+          <thead><tr><th>Evento en las 4 h siguientes (2026)</th><th class="num">ROC-AUC del modelo</th></tr></thead>
+          <tbody>
+            <tr><td>Subida fuerte (su objetivo)</td><td class="num">{{ numero(DIRECCION.rocSubida, 3) }}</td></tr>
+            <tr><td>Bajada fuerte</td><td class="num">{{ numero(DIRECCION.rocBajada, 3) }}</td></tr>
+            <tr class="elegido"><td>Movimiento fuerte en cualquier dirección</td><td class="num">{{ numero(DIRECCION.rocMovimiento, 3) }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="nota">
+        No. Con la misma probabilidad, el modelo distingue casi igual de bien las bajadas fuertes y rinde mejor con el
+        movimiento en cualquier dirección; la diferencia entre subidas y bajadas no es significativa. Tras una alerta, las
+        subidas fuertes pasan de {{ pct(DIRECCION.subidasNormal) }} a {{ pct(DIRECCION.subidasConAlerta) }} y las bajadas
+        de {{ pct(DIRECCION.bajadasNormal) }} a {{ pct(DIRECCION.bajadasConAlerta) }}: solo el
+        {{ pct(DIRECCION.alcistasConAlerta) }} de los movimientos fuertes fue al alza.
+      </p>
+    </div>
+
+    <div class="panel">
+      <h3>¿Se puede ganar dinero con estas alertas?</h3>
       <div class="tabla-desplazable">
         <table class="tabla">
           <thead><tr><th>Estrategia en 2026</th><th class="num">Operaciones</th><th class="num">Neto por operación</th><th class="num">Rango probable (IC 95 %)</th></tr></thead>
@@ -138,8 +163,9 @@ const graficoImportancia = computed(() => {
       </div>
       <p class="nota">
         No. Con comisión y deslizamiento (≈ 0,3 % por operación), todas las estrategias pierden, incluso usando solo las
-        señales más fuertes. El modelo predice mejor que el azar, pero el mercado es casi eficiente: esa ventaja no
-        alcanza a cubrir los costos. Por eso el bot de esta web opera con dinero simulado.
+        alertas más fuertes: el modelo sabe que viene un movimiento grande, pero no hacia dónde. Por eso el bot de esta
+        web es un experimento con dinero simulado: muestra que usar el modelo como señal de compra no es rentable. Su
+        uso recomendado es como alerta de volatilidad para gestionar el riesgo.
       </p>
     </div>
   </section>

@@ -54,5 +54,6 @@ PLAN GENERAL
 2. Modelado: partición temporal con embargo, búsqueda de hiperparámetros con validación cruzada
    temporal, diagnóstico de sobreajuste/subajuste, Regresión Logística, Random Forest y XGBoost,
    ajuste del umbral para maximizar F1 y simulación con comisiones.
-3. Despliegue: aplicación en Streamlit publicada en Streamlit Community Cloud, que consulta las
-   últimas velas de Binance y muestra la predicción con su probabilidad.
+3. Despliegue: aplicación web propia con FastAPI (backend) y Vue 3 (frontend), desplegada con
+   Docker en Render, que consulta las últimas velas de Binance y muestra la predicción con su
+   probabilidad.

@@ -4,10 +4,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
+from sklearn.compose import make_column_transformer
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score, f1_score, precision_recall_curve,
     precision_score, recall_score, roc_auc_score,
 )
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 def particion_temporal(datos: pd.DataFrame, fin_entrenamiento: str, fin_validacion: str,
@@ -61,6 +65,15 @@ def probabilidad_fuera_de_muestra(modelo, X: pd.DataFrame, y: pd.Series, cv) -> 
     return probabilidad.dropna()
 
 
+# Métricas que miden qué tan bien un puntaje ordena los casos, sin depender de un umbral
+METRICAS_ORDEN = {"ROC-AUC": roc_auc_score, "PR-AUC": average_precision_score}
+
+
+def metricas_orden(y_real: pd.Series, puntaje: np.ndarray) -> dict[str, float]:
+    """ROC-AUC y PR-AUC del puntaje."""
+    return {nombre: metrica(y_real, puntaje) for nombre, metrica in METRICAS_ORDEN.items()}
+
+
 def metricas(y_real: pd.Series, probabilidad: np.ndarray, umbral: float) -> dict[str, float]:
     """Métricas de clasificación con el umbral dado y métricas independientes del umbral."""
     prediccion = (probabilidad >= umbral).astype(int)
@@ -68,9 +81,20 @@ def metricas(y_real: pd.Series, probabilidad: np.ndarray, umbral: float) -> dict
         "F1": f1_score(y_real, prediccion),
         "precisión": precision_score(y_real, prediccion, zero_division=0),
         "recall": recall_score(y_real, prediccion),
-        "ROC-AUC": roc_auc_score(y_real, probabilidad),
-        "PR-AUC": average_precision_score(y_real, probabilidad),
+        **metricas_orden(y_real, probabilidad),
     }
+
+
+def logistica_linea_base(numericas: list[str], categoricas: tuple[str, ...] = ()) -> Pipeline:
+    """Regresión logística simple para usar como línea base.
+
+    Estandariza las variables numéricas y convierte las categóricas en indicadores (una columna
+    por categoría). Usa pesos de clase, igual que los modelos del modelamiento 02.
+    """
+    return make_pipeline(
+        make_column_transformer((StandardScaler(), list(numericas)), (OneHotEncoder(), list(categoricas))),
+        LogisticRegression(class_weight="balanced", max_iter=2000),
+    )
 
 
 def simular_operaciones(retorno_futuro: pd.Series, senal: pd.Series,
@@ -127,26 +151,55 @@ def elegir_sin_sobreajuste(resultados_cv: dict) -> int:
     return int(brecha.idxmin())
 
 
-def bootstrap_mejora_f1(y_real: pd.Series, prediccion: np.ndarray, prediccion_base: np.ndarray,
-                        repeticiones: int = 2000, semilla: int = 42) -> tuple[float, float, float]:
-    """Mejora de F1 del modelo sobre la línea base, con intervalo de confianza del 95 %.
+def bootstrap_por_dias(estadistico, indice: pd.DatetimeIndex, repeticiones: int = 2000,
+                       semilla: int = 42) -> tuple[float, float, float]:
+    """Valor observado de un estadístico e intervalo de confianza del 95 %.
 
-    Remuestrea **días completos** (bootstrap por bloques) para respetar la dependencia
-    entre horas consecutivas. Devuelve (mejora observada, límite inferior, límite superior).
+    Remuestrea **días completos** (bootstrap por bloques) para respetar la dependencia entre
+    horas consecutivas. `estadistico` recibe las posiciones de las filas elegidas y devuelve un
+    número. Devuelve (valor observado, límite inferior, límite superior).
     """
-    dias = y_real.index.floor("D")
+    dias = indice.floor("D")
     posiciones_por_dia = [np.flatnonzero(dias == dia) for dia in dias.unique()]
-    real = y_real.to_numpy()
-
-    def mejora(posiciones: np.ndarray) -> float:
-        return (f1_score(real[posiciones], prediccion[posiciones])
-                - f1_score(real[posiciones], prediccion_base[posiciones]))
-
     generador = np.random.default_rng(semilla)
-    mejoras = [
-        mejora(np.concatenate([posiciones_por_dia[i] for i in
-                               generador.integers(0, len(posiciones_por_dia), len(posiciones_por_dia))]))
+    remuestras = [
+        estadistico(np.concatenate([posiciones_por_dia[i] for i in
+                                    generador.integers(0, len(posiciones_por_dia), len(posiciones_por_dia))]))
         for _ in range(repeticiones)
     ]
-    inferior, superior = np.percentile(mejoras, [2.5, 97.5])
-    return mejora(np.arange(len(real))), float(inferior), float(superior)
+    inferior, superior = np.percentile(remuestras, [2.5, 97.5])
+    return estadistico(np.arange(len(indice))), float(inferior), float(superior)
+
+
+def diferencia_por_dias(metrica, caso: tuple[pd.Series, np.ndarray], referencia: tuple[pd.Series, np.ndarray],
+                        repeticiones: int = 2000, semilla: int = 42) -> tuple[float, float, float]:
+    """Diferencia `metrica(caso) − metrica(referencia)` con su intervalo de confianza del 95 %.
+
+    Cada argumento es un par (valores reales, puntaje o predicción) sobre las mismas horas. Sirve
+    para comparar dos modelos frente al mismo objetivo o un mismo modelo frente a dos objetivos.
+    """
+    (real, puntaje), (real_referencia, puntaje_referencia) = (
+        (np.asarray(valores), np.asarray(prediccion)) for valores, prediccion in (caso, referencia)
+    )
+
+    def diferencia(posiciones: np.ndarray) -> float:
+        return (metrica(real[posiciones], puntaje[posiciones])
+                - metrica(real_referencia[posiciones], puntaje_referencia[posiciones]))
+
+    return bootstrap_por_dias(diferencia, caso[0].index, repeticiones, semilla)
+
+
+def resumen_diferencia(diferencia: float, inferior: float, superior: float) -> dict[str, float | str]:
+    """Diferencia con su IC 95 % y si es significativa (el intervalo no incluye el 0)."""
+    return {
+        "diferencia": diferencia,
+        "IC 95 % inferior": inferior,
+        "IC 95 % superior": superior,
+        "¿significativa?": "sí" if inferior > 0 or superior < 0 else "no",
+    }
+
+
+def bootstrap_mejora_f1(y_real: pd.Series, prediccion: np.ndarray, prediccion_base: np.ndarray,
+                        repeticiones: int = 2000, semilla: int = 42) -> tuple[float, float, float]:
+    """Mejora de F1 del modelo sobre la línea base, con intervalo de confianza del 95 % (bootstrap por días)."""
+    return diferencia_por_dias(f1_score, (y_real, prediccion), (y_real, prediccion_base), repeticiones, semilla)

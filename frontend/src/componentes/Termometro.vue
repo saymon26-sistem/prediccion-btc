@@ -1,5 +1,5 @@
 <script setup>
-// Barra de probabilidad con dos referencias: lo normal (frecuencia histórica) y el umbral de señal.
+// Barra de probabilidad con dos referencias: lo normal (frecuencia histórica) y el umbral de alerta.
 import { computed } from "vue";
 import { pct } from "../formato";
 
@@ -11,11 +11,11 @@ const supera = computed(() => props.probabilidad >= props.umbral);
 
 <template>
   <div class="termometro" role="meter" :aria-valuenow="probabilidad" aria-valuemin="0" :aria-valuemax="ESCALA"
-       :aria-label="`Probabilidad de subida fuerte: ${pct(probabilidad * 100)}`">
+       :aria-label="`Probabilidad del modelo: ${pct(probabilidad * 100)}`">
     <div class="pista">
       <div class="relleno" :class="{ supera }" :style="{ width: posicion(probabilidad) }" />
       <div class="marca normal" :style="{ left: posicion(tasaBase) }"><span>Lo normal {{ pct(tasaBase * 100) }}</span></div>
-      <div class="marca umbral" :style="{ left: posicion(umbral) }"><span>Umbral de señal {{ pct(umbral * 100) }}</span></div>
+      <div class="marca umbral" :style="{ left: posicion(umbral) }"><span>Umbral de alerta {{ pct(umbral * 100) }}</span></div>
     </div>
     <div class="escala"><span>0 %</span><span>20 %</span><span>40 %</span></div>
   </div>

@@ -7,6 +7,7 @@ import Feed from "../componentes/Feed.vue";
 import Grafico from "../componentes/Grafico.vue";
 import Termometro from "../componentes/Termometro.vue";
 import { cierreDeVela, fechaHora, hora, numero, pct, usd } from "../formato";
+import { DIRECCION } from "../hallazgos";
 
 const LINEA_BASE = "Línea base: siempre sube";
 const RANGOS = { "24 h": 24, "72 h": 72, "7 días": 168 };
@@ -18,13 +19,13 @@ const veces = computed(() => p.value.probabilidad / p.value.tasa_base);
 // Qué hace el bot con la vela actual: comprar solo si hay señal y no tiene una posición abierta
 const decision = computed(() => {
   if (p.value.senal && !posicion.value) {
-    return { accion: "Comprar", compra: true, texto: `${pct(p.value.probabilidad * 100)} supera el umbral de ${pct(p.value.umbral * 100)}.` };
+    return { accion: "Comprar", compra: true, texto: `Hay alerta: ${pct(p.value.probabilidad * 100)} supera el umbral de ${pct(p.value.umbral * 100)}.` };
   }
   if (posicion.value) {
     return { accion: "Mantener", compra: false,
       texto: `Ya hay una posición abierta de ${usd(posicion.value.invertido)}; se vende a las ${hora(posicion.value.salida_programada)}` };
   }
-  return { accion: "Esperar", compra: false, texto: `Sin señal: ${pct(p.value.probabilidad * 100)} está bajo el umbral de ${pct(p.value.umbral * 100)}.` };
+  return { accion: "Esperar", compra: false, texto: `Sin alerta: ${pct(p.value.probabilidad * 100)} está bajo el umbral de ${pct(p.value.umbral * 100)}.` };
 });
 
 // Las velas cierran en punto; el bot las analiza en el siguiente minuto
@@ -50,7 +51,6 @@ const confianza = computed(() => {
   if (!modelo) return null;
   const { comision, deslizamiento } = almacen.estado.configuracion;
   return {
-    precision: modelo.metricas_prueba["precisión"],
     f1: modelo.metricas_prueba.F1,
     f1Base: modelo.comparacion_prueba[LINEA_BASE]?.F1,
     costo: (comision + deslizamiento) * 2 * 100,
@@ -65,7 +65,7 @@ const resumen = computed(() => {
   const senales = lista.filter((v) => v.senal).length;
   const cambio = (lista.at(-1).cierre / lista[0].cierre - 1) * 100;
   const maxima = Math.max(...lista.map((v) => v.probabilidad)) * 100;
-  return `En las últimas ${rango.value} el precio cambió ${pct(cambio, 2, true)}, hubo ${senales} ${senales === 1 ? "hora" : "horas"} con señal y la probabilidad más alta fue ${pct(maxima)}.`;
+  return `En las últimas ${rango.value} el precio cambió ${pct(cambio, 2, true)}, hubo ${senales} ${senales === 1 ? "hora" : "horas"} con alerta y la probabilidad más alta fue ${pct(maxima)}.`;
 });
 
 const grafico = computed(() => {
@@ -73,7 +73,7 @@ const grafico = computed(() => {
   const colorVela = lista.map((v) => (v.cierre >= v.apertura ? COLORES.sube : COLORES.baja));
   const umbral = p.value.umbral * 100;
   return {
-    etiqueta: `Velas de precio y probabilidad de subida fuerte en las últimas ${rango.value}`,
+    etiqueta: `Velas de precio y probabilidad del modelo en las últimas ${rango.value}`,
     type: "bar",
     data: {
       labels: lista.map((v) => fechaHora(v.momento)),
@@ -101,7 +101,7 @@ const grafico = computed(() => {
               const vela = lista[c.dataIndex];
               if (c.dataset.label === "Apertura y cierre") return ` Abre ${numero(vela.apertura)} · cierra ${numero(vela.cierre)}`;
               if (c.dataset.label === "Probabilidad") return ` Probabilidad ${numero(c.raw, 1)} % (umbral ${numero(umbral, 1)} %)`;
-              return " Señal del modelo";
+              return " Alerta del modelo";
             },
           },
         },
@@ -124,14 +124,20 @@ const grafico = computed(() => {
     <div class="arriba">
       <div class="panel protagonista">
         <div class="lectura">
-          <span class="suave">Probabilidad de subida fuerte en las próximas 4 horas</span>
+          <div class="titulo-alerta">
+            <h2>Alerta de movimiento fuerte</h2>
+            <span class="estado" :class="{ activa: p.senal }">{{ p.senal ? "Alerta activa" : "Sin alerta" }}</span>
+          </div>
+          <span class="suave">Probabilidad del modelo en las próximas 4 horas</span>
           <span class="cifra probabilidad">{{ pct(p.probabilidad * 100) }}</span>
-          <p>
-            {{ numero(veces, 1) }} veces lo normal: superar {{ pct(p.movimiento_esperado_pct, 2) }} en 4 horas
-            (llegar a {{ usd(p.precio_objetivo) }}).
+          <p>{{ numero(veces, 1) }} veces lo normal. Un movimiento fuerte supera ± {{ pct(p.movimiento_esperado_pct, 2) }} en 4 horas.</p>
+          <p class="nota">
+            Anticipa la intensidad, no la dirección: tras una alerta, solo el {{ pct(DIRECCION.alcistasConAlerta, 0) }}
+            de los movimientos fuertes fue al alza.
           </p>
         </div>
         <div class="decision">
+          <span class="suave">Bot simulado (experimento)</span>
           <span class="insignia" :class="{ compra: decision.compra }">{{ decision.accion }}</span>
           <p>{{ decision.texto }}</p>
           <p class="nota">Vela analizada: la que cerró el {{ fechaHora(cierreDeVela(p.vela)) }}</p>
@@ -161,8 +167,8 @@ const grafico = computed(() => {
         <Grafico :configuracion="grafico" alto="380px" />
         <p class="resumen-grafico">{{ resumen }}</p>
         <p class="nota">
-          Arriba, velas de 1 hora (verde: cerró más alto; rojo: más bajo) y en naranja las horas con señal.
-          Abajo, la probabilidad de cada hora en violeta; la línea punteada es el umbral.
+          Arriba, velas de 1 hora (verde: cerró más alto; rojo: más bajo) y en naranja las horas con alerta, en las que
+          el bot compra. Abajo, la probabilidad del modelo en violeta; la línea punteada es el umbral de alerta.
         </p>
       </div>
       <div class="panel actividad">
@@ -172,14 +178,16 @@ const grafico = computed(() => {
     </div>
 
     <div v-if="confianza" class="panel confianza">
-      <h3>Antes de confiar en la señal</h3>
+      <h3>Antes de usar la alerta para comprar</h3>
       <div>
-        <span class="cifra">{{ numero(confianza.precision * 5, 0) }} de cada 5</span>
-        <span class="nota">señales acierta (precisión {{ numero(confianza.precision, 2) }} en la prueba de 2026)</span>
+        <span class="cifra">{{ pct(DIRECCION.alcistasConAlerta) }} al alza</span>
+        <span class="nota">
+          de los movimientos fuertes tras una alerta (normal: {{ pct(DIRECCION.alcistasNormal) }}): no indica la dirección
+        </span>
       </div>
       <div>
         <span class="cifra">F1 {{ numero(confianza.f1, 2) }} frente a {{ numero(confianza.f1Base, 2) }}</span>
-        <span class="nota">mejor que comprar siempre, y la diferencia no es azar</span>
+        <span class="nota">detecta subidas fuertes mejor que el azar, porque detecta movimientos fuertes</span>
       </div>
       <div>
         <span class="cifra">Con costos, pierde</span>
@@ -197,6 +205,13 @@ const grafico = computed(() => {
 }
 .lectura { display: grid; gap: 0.5rem; }
 .probabilidad { font-size: clamp(3.5rem, 8vw, 5.5rem); font-weight: 800; line-height: 0.9; letter-spacing: -0.03em; color: var(--dato); }
+.titulo-alerta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.titulo-alerta h2 { margin: 0; font-size: 1.3rem; }
+.estado {
+  font-size: 0.82rem; font-weight: 600; padding: 0.2rem 0.7rem; border-radius: 999px;
+  color: var(--texto-suave); border: 1px solid var(--linea);
+}
+.estado.activa { color: var(--fondo); background: var(--dato); border-color: var(--dato); }
 .decision { display: grid; gap: 0.6rem; justify-items: start; }
 .insignia {
   font-family: var(--letra-titulo); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
