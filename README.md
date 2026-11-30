@@ -17,10 +17,20 @@ Evaluación final en **prueba (enero–octubre 2026)**, con datos que ningún pa
 
 **Recomendación:** usar el modelo como **alerta de volatilidad** para la gestión de riesgo, no como señal de compra.
 
+## Limitaciones
+
+Detalladas en `modelamiento/03_evaluacion` (sección 10.3). Ninguna cambia las conclusiones:
+
+- **La exploración usó todo el periodo, incluida la prueba.** Solo orientó decisiones cualitativas (variables de calendario y descarte de redundantes); el descarte se confirmó con validación cruzada solo en entrenamiento.
+- **La validación 2025 se usó para elegir modelo, umbral, calibrador y cuantiles de la simulación.** Son pocas elecciones y la prueba 2026 no intervino; sus cifras quedan muy cerca de las de validación.
+- **PyCaret valida sin separación entre pliegues.** Afecta ≈ 0,07 % de cada pliegue y solo se usó para preseleccionar familias de modelos.
+- **`shift(-4)` cuenta filas, no horas.** Junto a los 7 huecos (16 horas faltantes) el horizonte real es de 5 a 8 h, en 28 de 50.932 filas (0,055 %), todas de entrenamiento.
+- **Inherentes:** la señal es débil porque el mercado es casi eficiente, y los costos de operar superan la ventaja estadística.
+
 ## Estructura
 
 ```
-proyectobitcoin/
+prediccion-btc/
 ├── data/
 │   ├── raw/                   # zips originales de Binance (no se modifican)
 │   ├── modificado/            # velas limpias y dataset con variables y objetivo
