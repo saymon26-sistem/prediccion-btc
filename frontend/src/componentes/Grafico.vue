@@ -2,11 +2,12 @@
 // Envoltorio de Chart.js: recrea el gráfico cuando cambia la configuración.
 import { Chart, registerables } from "chart.js";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { COLORES } from "../colores";
 
 Chart.register(...registerables);
-Chart.defaults.color = "#9db2b9";
+Chart.defaults.color = COLORES.suave;
 Chart.defaults.font.family = '"Instrument Sans", sans-serif';
-Chart.defaults.borderColor = "rgba(36, 80, 95, 0.6)";
+Chart.defaults.borderColor = COLORES.linea;
 Chart.defaults.scale.ticks.maxRotation = 0;
 Chart.defaults.scale.ticks.autoSkipPadding = 12;
 

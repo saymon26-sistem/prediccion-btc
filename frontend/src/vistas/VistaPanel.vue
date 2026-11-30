@@ -1,19 +1,32 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { almacen } from "../almacen";
+import { COLORES, transparente } from "../colores";
 import Cifra from "../componentes/Cifra.vue";
 import Feed from "../componentes/Feed.vue";
 import Grafico from "../componentes/Grafico.vue";
 import Termometro from "../componentes/Termometro.vue";
-import { cierreDeVela, fechaCortaUTC, fechaHora, numero, pct, usd } from "../formato";
+import { cierreDeVela, fechaHora, hora, numero, pct, usd } from "../formato";
+
+const LINEA_BASE = "Línea base: siempre sube";
+const RANGOS = { "24 h": 24, "72 h": 72, "7 días": 168 };
 
 const p = computed(() => almacen.estado.prediccion);
+const posicion = computed(() => almacen.estado.bot.posicion);
 const veces = computed(() => p.value.probabilidad / p.value.tasa_base);
-const botOcupado = computed(() => Boolean(almacen.estado.bot.posicion));
-const variacion24h = computed(() => {
-  const velas = almacen.velas;
-  return velas.length > 24 ? (almacen.estado.precio / velas.at(-25).cierre - 1) * 100 : null;
+
+// Qué hace el bot con la vela actual: comprar solo si hay señal y no tiene una posición abierta
+const decision = computed(() => {
+  if (p.value.senal && !posicion.value) {
+    return { accion: "Comprar", compra: true, texto: `${pct(p.value.probabilidad * 100)} supera el umbral de ${pct(p.value.umbral * 100)}.` };
+  }
+  if (posicion.value) {
+    return { accion: "Mantener", compra: false,
+      texto: `Ya hay una posición abierta de ${usd(posicion.value.invertido)}; se vende a las ${hora(posicion.value.salida_programada)}` };
+  }
+  return { accion: "Esperar", compra: false, texto: `Sin señal: ${pct(p.value.probabilidad * 100)} está bajo el umbral de ${pct(p.value.umbral * 100)}.` };
 });
+
 // Las velas cierran en punto; el bot las analiza en el siguiente minuto
 const proximoAnalisis = computed(() => {
   const proxima = new Date(almacen.ahora);
@@ -27,45 +40,79 @@ const regimen = computed(() => {
   if (r > 1.2) return "más agitado que su promedio semanal";
   return "en su nivel habitual";
 });
-
-const ultimas72 = computed(() => almacen.velas.slice(-72));
-const resumen72 = computed(() => {
-  const velas = ultimas72.value;
-  const senales = velas.filter((v) => v.senal).length;
-  const cambio = (velas.at(-1).cierre / velas[0].cierre - 1) * 100;
-  const maxima = Math.max(...velas.map((v) => v.probabilidad)) * 100;
-  return `En las últimas 72 horas el precio cambió ${pct(cambio, 2, true)}, hubo ${senales} ${senales === 1 ? "hora" : "horas"} con señal y la probabilidad más alta fue ${pct(maxima)}.`;
+const frenteAMantener = computed(() => {
+  const ultimo = almacen.bot?.patrimonio.at(-1);
+  return ultimo ? almacen.estado.bot.rentabilidad_pct - (ultimo.mantener_btc / almacen.estado.bot.saldo_inicial - 1) * 100 : null;
 });
-const mantenerBtc = computed(() => {
-  const serie = almacen.bot?.patrimonio ?? [];
-  return serie.length ? (serie.at(-1).mantener_btc / almacen.estado.bot.saldo_inicial - 1) * 100 : null;
+
+const confianza = computed(() => {
+  const modelo = almacen.modelo;
+  if (!modelo) return null;
+  const { comision, deslizamiento } = almacen.estado.configuracion;
+  return {
+    precision: modelo.metricas_prueba["precisión"],
+    f1: modelo.metricas_prueba.F1,
+    f1Base: modelo.comparacion_prueba[LINEA_BASE]?.F1,
+    costo: (comision + deslizamiento) * 2 * 100,
+  };
+});
+
+// ------------------------------------------------------------------ gráfico de velas y probabilidad
+const rango = ref("72 h");
+const velas = computed(() => almacen.velas.slice(-RANGOS[rango.value]));
+const resumen = computed(() => {
+  const lista = velas.value;
+  const senales = lista.filter((v) => v.senal).length;
+  const cambio = (lista.at(-1).cierre / lista[0].cierre - 1) * 100;
+  const maxima = Math.max(...lista.map((v) => v.probabilidad)) * 100;
+  return `En las últimas ${rango.value} el precio cambió ${pct(cambio, 2, true)}, hubo ${senales} ${senales === 1 ? "hora" : "horas"} con señal y la probabilidad más alta fue ${pct(maxima)}.`;
 });
 
 const grafico = computed(() => {
-  const velas = ultimas72.value;
+  const lista = velas.value;
+  const colorVela = lista.map((v) => (v.cierre >= v.apertura ? COLORES.sube : COLORES.baja));
+  const umbral = p.value.umbral * 100;
   return {
-    etiqueta: "Precio de cierre y probabilidad de subida fuerte en las últimas 72 horas",
-    type: "line",
+    etiqueta: `Velas de precio y probabilidad de subida fuerte en las últimas ${rango.value}`,
+    type: "bar",
     data: {
-      labels: velas.map((v) => new Date(v.momento).toLocaleTimeString("es-CO", { timeZone: "America/Bogota", hour: "2-digit", minute: "2-digit", hour12: false })),
+      labels: lista.map((v) => fechaHora(v.momento)),
       datasets: [
-        { label: "Precio (USDT)", data: velas.map((v) => v.cierre), borderColor: "#e8eef0", borderWidth: 1.5,
-          pointRadius: velas.map((v) => (v.senal ? 4 : 0)), pointBackgroundColor: "#f2a33a", pointBorderWidth: 0,
-          yAxisID: "precio", tension: 0.2 },
-        { label: "Probabilidad", data: velas.map((v) => v.probabilidad * 100), borderColor: "rgba(242,163,58,0.55)",
-          backgroundColor: "rgba(242,163,58,0.10)", fill: true, borderWidth: 1, pointRadius: 0, yAxisID: "prob", stepped: true },
-        { label: "Umbral de señal", data: velas.map(() => p.value.umbral * 100), borderColor: "#f2a33a",
-          borderDash: [5, 4], borderWidth: 1, pointRadius: 0, yAxisID: "prob" },
+        { label: "Rango", data: lista.map((v) => [v.minimo, v.maximo]), backgroundColor: colorVela,
+          barPercentage: 0.12, categoryPercentage: 1, grouped: false, yAxisID: "precio", order: 3 },
+        { label: "Apertura y cierre", data: lista.map((v) => [v.apertura, v.cierre]), backgroundColor: colorVela,
+          barPercentage: 0.7, categoryPercentage: 1, grouped: false, yAxisID: "precio", order: 2 },
+        { label: "Señal", type: "line", data: lista.map((v) => (v.senal ? v.maximo * 1.002 : null)), showLine: false,
+          pointRadius: 4, pointBackgroundColor: COLORES.accion, pointBorderWidth: 0, yAxisID: "precio", order: 1 },
+        { label: "Probabilidad", data: lista.map((v) => v.probabilidad * 100), grouped: false, yAxisID: "prob", order: 2,
+          backgroundColor: lista.map((v) => (v.senal ? COLORES.dato : transparente(COLORES.dato, 0.4))), barPercentage: 0.7, categoryPercentage: 1 },
+        { label: "Umbral", type: "line", data: lista.map(() => umbral), borderColor: COLORES.accion, borderDash: [5, 4],
+          borderWidth: 1, pointRadius: 0, yAxisID: "prob", order: 1 },
       ],
     },
     options: {
       interaction: { mode: "index", intersect: false },
-      plugins: { legend: { labels: { boxWidth: 12 } },
-        tooltip: { callbacks: { label: (c) => c.datasetIndex === 0 ? ` Precio ${numero(c.raw)}` : ` ${c.dataset.label} ${numero(c.raw, 1)} %` } } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          filter: (item) => item.dataset.label !== "Rango" && item.dataset.label !== "Umbral" && item.raw != null,
+          callbacks: {
+            label: (c) => {
+              const vela = lista[c.dataIndex];
+              if (c.dataset.label === "Apertura y cierre") return ` Abre ${numero(vela.apertura)} · cierra ${numero(vela.cierre)}`;
+              if (c.dataset.label === "Probabilidad") return ` Probabilidad ${numero(c.raw, 1)} % (umbral ${numero(umbral, 1)} %)`;
+              return " Señal del modelo";
+            },
+          },
+        },
+      },
       scales: {
-        x: { ticks: { maxTicksLimit: window.innerWidth < 600 ? 5 : 12 }, grid: { display: false } },
-        precio: { position: "left", ticks: { callback: (v) => numero(v, 0) } },
-        prob: { position: "right", min: 0, max: 50, grid: { display: false }, ticks: { callback: (v) => `${v} %` } },
+        x: { ticks: { maxTicksLimit: window.innerWidth < 600 ? 4 : 8, callback: (_, i) => hora(lista[i].momento) }, grid: { display: false } },
+        // Ejes apilados: la probabilidad ocupa la franja de abajo y el precio las 3/4 partes de arriba
+        prob: { stack: "panel", stackWeight: 1.2, offset: true, min: 0, max: 40, grid: { display: false },
+          ticks: { stepSize: 20, callback: (v) => `${v} %` } },
+        precio: { stack: "panel", stackWeight: 3, offset: true, beginAtZero: false, grace: "2%",
+          ticks: { callback: (v) => numero(v, 0) } },
       },
     },
   };
@@ -74,58 +121,110 @@ const grafico = computed(() => {
 
 <template>
   <section class="seccion">
-    <div class="panel protagonista">
-      <p class="pregunta">¿Subirá Bitcoin más de lo normal en las próximas 4 horas?</p>
-      <div class="respuesta">
-        <span class="cifra probabilidad" :class="{ alerta: p.senal }">{{ pct(p.probabilidad * 100) }}</span>
-        <p class="lectura">
-          de probabilidad, <strong>{{ numero(veces, 1) }} veces lo normal</strong>.
-          <template v-if="p.senal && !botOcupado">Supera el umbral: <strong class="ambar">el modelo da señal de compra.</strong></template>
-          <template v-else-if="p.senal">Supera el umbral, pero el bot ya tiene una posición abierta y espera a cerrarla.</template>
-          <template v-else>Está por debajo del umbral: sin señal.</template>
-        </p>
+    <div class="arriba">
+      <div class="panel protagonista">
+        <div class="lectura">
+          <span class="suave">Probabilidad de subida fuerte en las próximas 4 horas</span>
+          <span class="cifra probabilidad">{{ pct(p.probabilidad * 100) }}</span>
+          <p>
+            {{ numero(veces, 1) }} veces lo normal: superar {{ pct(p.movimiento_esperado_pct, 2) }} en 4 horas
+            (llegar a {{ usd(p.precio_objetivo) }}).
+          </p>
+        </div>
+        <div class="decision">
+          <span class="insignia" :class="{ compra: decision.compra }">{{ decision.accion }}</span>
+          <p>{{ decision.texto }}</p>
+          <p class="nota">Vela analizada: la que cerró el {{ fechaHora(cierreDeVela(p.vela)) }}</p>
+        </div>
+        <Termometro class="termometro" :probabilidad="p.probabilidad" :umbral="p.umbral" :tasa-base="p.tasa_base" />
       </div>
-      <Termometro :probabilidad="p.probabilidad" :umbral="p.umbral" :tasa-base="p.tasa_base" />
-      <p class="nota">
-        "Subir más de lo normal" significa superar {{ pct(p.movimiento_esperado_pct, 2) }} en 4 horas
-        (llegar a {{ usd(p.precio_objetivo) }}), según la volatilidad reciente. Última vela analizada: la que cerró el
-        {{ fechaHora(cierreDeVela(p.vela)) }}
-      </p>
-    </div>
 
-    <div class="rejilla-cifras">
-      <Cifra nombre="Precio BTC" :valor="usd(almacen.estado.precio)"
-             :detalle="variacion24h == null ? 'Actualizado cada minuto' : `${pct(variacion24h, 2, true)} en 24 horas`" />
-      <Cifra nombre="Próximo análisis en" :valor="proximoAnalisis" detalle="Al cerrar la vela de cada hora" />
-      <Cifra nombre="Volatilidad del día" :valor="`${numero(p.vol_24h_rel, 2)} ×`" :detalle="`El mercado está ${regimen}`" />
-      <Cifra :nombre="`Bot simulado desde el ${fechaCortaUTC(almacen.estado.configuracion.bot_inicio)}`"
-             :valor="pct(almacen.estado.bot.rentabilidad_pct, 2, true)"
-             :tono="almacen.estado.bot.rentabilidad_pct >= 0 ? 'sube' : 'baja'"
-             :detalle="`Mantener BTC en el mismo periodo: ${pct(mantenerBtc, 2, true)}`" />
+      <div class="rejilla-cifras cifras">
+        <Cifra nombre="Próximo análisis en" :valor="proximoAnalisis" detalle="Al cerrar la vela de cada hora" />
+        <Cifra nombre="Movimiento normal en 4 h" :valor="`± ${pct(p.movimiento_esperado_pct, 2)}`" detalle="Según la volatilidad de 24 h" />
+        <Cifra nombre="Volatilidad del día" :valor="`${numero(p.vol_24h_rel, 2)} ×`" :detalle="`Mercado ${regimen}`" />
+        <Cifra nombre="Bot frente a mantener BTC" :valor="pct(frenteAMantener, 2, true)"
+               :tono="frenteAMantener == null ? '' : frenteAMantener >= 0 ? 'sube' : 'baja'"
+               detalle="Diferencia de rentabilidad" />
+      </div>
     </div>
 
     <div class="dos-columnas">
       <div class="panel">
-        <h3>Últimas 72 horas</h3>
-        <Grafico :configuracion="grafico" alto="340px" />
-        <p class="resumen-grafico">{{ resumen72 }}</p>
-        <p class="nota">Los puntos ámbar sobre el precio marcan las horas con señal; la línea punteada es el umbral.</p>
+        <div class="cabecera-grafico">
+          <h3>Precio y probabilidad</h3>
+          <div class="rangos" role="group" aria-label="Periodo del gráfico">
+            <button v-for="(_, nombre) in RANGOS" :key="nombre" type="button" class="segmento"
+                    :aria-pressed="rango === nombre" @click="rango = nombre">{{ nombre }}</button>
+          </div>
+        </div>
+        <Grafico :configuracion="grafico" alto="380px" />
+        <p class="resumen-grafico">{{ resumen }}</p>
+        <p class="nota">
+          Arriba, velas de 1 hora (verde: cerró más alto; rojo: más bajo) y en naranja las horas con señal.
+          Abajo, la probabilidad de cada hora en violeta; la línea punteada es el umbral.
+        </p>
       </div>
       <div class="panel actividad">
         <h3>Actividad en vivo</h3>
         <Feed :eventos="almacen.eventos" :limite="12" />
       </div>
     </div>
+
+    <div v-if="confianza" class="panel confianza">
+      <h3>Antes de confiar en la señal</h3>
+      <div>
+        <span class="cifra">{{ numero(confianza.precision * 5, 0) }} de cada 5</span>
+        <span class="nota">señales acierta (precisión {{ numero(confianza.precision, 2) }} en la prueba de 2026)</span>
+      </div>
+      <div>
+        <span class="cifra">F1 {{ numero(confianza.f1, 2) }} frente a {{ numero(confianza.f1Base, 2) }}</span>
+        <span class="nota">mejor que comprar siempre, y la diferencia no es azar</span>
+      </div>
+      <div>
+        <span class="cifra">Con costos, pierde</span>
+        <span class="nota">comisión y deslizamiento suman {{ numero(confianza.costo, 1) }} % por operación</span>
+      </div>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.protagonista { display: grid; gap: 1.25rem; padding: clamp(1.25rem, 3vw, 2.25rem); background: linear-gradient(160deg, var(--panel-claro), var(--panel) 55%); }
-.pregunta { font-family: var(--letra-titulo); font-size: clamp(1.15rem, 2vw, 1.4rem); color: var(--texto-suave); }
-.respuesta { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
-.probabilidad { font-size: clamp(3.5rem, 9vw, 6rem); font-weight: 800; line-height: 0.9; letter-spacing: -0.03em; }
-.probabilidad.alerta { color: var(--ambar); }
-.lectura { font-size: 1.15rem; max-width: 40ch; }
-.ambar { color: var(--ambar); }
-.actividad { max-height: 460px; overflow-y: auto; }
+.arriba { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--espacio); }
+.protagonista {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem 2rem; align-items: end;
+  border-color: var(--dato); padding: clamp(1.25rem, 3vw, 2rem);
+}
+.lectura { display: grid; gap: 0.5rem; }
+.probabilidad { font-size: clamp(3.5rem, 8vw, 5.5rem); font-weight: 800; line-height: 0.9; letter-spacing: -0.03em; color: var(--dato); }
+.decision { display: grid; gap: 0.6rem; justify-items: start; }
+.insignia {
+  font-family: var(--letra-titulo); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 0.35rem 1rem; border-radius: 999px; background: var(--panel-claro); color: var(--texto);
+}
+.insignia.compra { background: var(--accion); color: var(--fondo); }
+.termometro { grid-column: 1 / -1; }
+.cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: stretch; }
+
+.cabecera-grafico { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.rangos { display: flex; gap: 0.25rem; }
+.segmento {
+  font: inherit; font-size: 0.85rem; color: var(--texto-suave); background: var(--fondo-hondo);
+  border: 1px solid var(--linea); border-radius: 999px; padding: 0.35rem 0.85rem; cursor: pointer; min-height: 36px;
+}
+.segmento[aria-pressed="true"] { background: var(--texto); color: var(--fondo); border-color: var(--texto); }
+.actividad { max-height: 520px; overflow-y: auto; }
+
+.confianza { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; align-items: center; background: var(--fondo-hondo); }
+.confianza h3 { margin: 0; }
+.confianza div { display: grid; gap: 0.15rem; }
+.confianza .cifra { font-size: 1.3rem; font-weight: 600; }
+
+@media (max-width: 1100px) {
+  .arriba { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .protagonista { grid-template-columns: minmax(0, 1fr); }
+  .confianza { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+}
 </style>

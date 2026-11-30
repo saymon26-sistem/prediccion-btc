@@ -60,7 +60,7 @@ const ETAPAS = [
 .intro { display: grid; gap: 0.5rem; }
 .etapas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--espacio); }
 .etapas li { display: grid; gap: 0.4rem; align-content: start; }
-.paso { font-size: 2rem; font-weight: 800; color: var(--ambar); line-height: 1; }
+.paso { font-size: 2rem; font-weight: 800; color: var(--accion); line-height: 1; }
 .etapas p { font-size: 0.93rem; }
 .lista { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
 .datos { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1.5rem; margin: 0; }

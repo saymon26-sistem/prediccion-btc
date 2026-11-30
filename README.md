@@ -16,11 +16,13 @@ proyectobitcoin/
 ├── cuadernillos/
 │   ├── 01_exploracion.ipynb   # descarga, calidad y análisis exploratorio
 │   ├── 02_limpieza.ipynb      # limpieza → data/modificado
-│   └── 03_preparacion.ipynb   # variables, objetivo, selección y partición → data/train_test
+│   ├── 03_preparacion.ipynb   # variables, objetivo, selección y partición → data/train_test
+│   └── 04_enfoque_aprendizaje.ipynb  # por qué clasificación y no regresión
 ├── modelamiento/
 │   ├── 01_pycaret_comparacion.ipynb          # compara 12 clasificadores (Python 3.11)
 │   ├── 02_random_forest_hiperparametros.ipynb # búsqueda de hiperparámetros y diagnóstico
-│   └── 03_evaluacion.ipynb                   # prueba, significancia, calibración, simulación y modelo final
+│   ├── 03_evaluacion.ipynb                   # prueba, significancia, calibración, simulación y modelo final
+│   └── 04_desbalance.ipynb                   # ¿hace falta tratar el desbalance? pesos, submuestreo y SMOTE
 ├── src/                       # funciones reutilizables (datos, variables, modelado, gráficos)
 ├── config/parametros.py       # rutas, periodo de datos y definición del objetivo
 ├── models/                    # modelo final (json + metadatos) para la web

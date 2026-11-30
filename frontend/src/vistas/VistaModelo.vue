@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import { almacen } from "../almacen";
+import { COLORES } from "../colores";
 import Cifra from "../componentes/Cifra.vue";
 import Grafico from "../componentes/Grafico.vue";
 import { numero, pct } from "../formato";
@@ -33,7 +34,7 @@ const graficoF1 = computed(() => {
     etiqueta: "F1 en prueba de cada modelo",
     type: "bar",
     data: { labels: filas.map(([n, v]) => `${n}  ${numero(v.F1, 3)}`), datasets: [{ data: filas.map(([, v]) => v.F1),
-      backgroundColor: filas.map(([n]) => (n === LINEA_BASE ? "#4b6b75" : n === m.value.nombre ? "#f2a33a" : "#8ca3ab")), borderRadius: 4 }] },
+      backgroundColor: filas.map(([n]) => (n === LINEA_BASE ? COLORES.linea : n === m.value.nombre ? COLORES.dato : COLORES.suave)), borderRadius: 4 }] },
     options: { indexAxis: "y", plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` F1 ${numero(c.raw, 3)}` } } },
       scales: { x: { min: 0, ticks: { callback: (v) => numero(v, 2) } }, y: { grid: { display: false } } } },
   };
@@ -45,7 +46,7 @@ const graficoImportancia = computed(() => {
     etiqueta: "Importancia de cada variable",
     type: "bar",
     data: { labels: filas.map(([v]) => NOMBRES[v] ?? v), datasets: [{ data: filas.map(([, x]) => x),
-      backgroundColor: filas.map(([, x]) => (x > 0 ? "#f2a33a" : "#4b6b75")), borderRadius: 4 }] },
+      backgroundColor: filas.map(([, x]) => (x > 0 ? COLORES.dato : COLORES.linea)), borderRadius: 4 }] },
     options: { indexAxis: "y", plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${numero(c.raw, 4)}` } } },
       scales: { x: { ticks: { callback: (v) => numero(v, 3) } }, y: { grid: { display: false } } } },
   };
@@ -148,7 +149,7 @@ const graficoImportancia = computed(() => {
 .intro { display: grid; gap: 0.5rem; }
 .iguales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 900px) { .iguales { grid-template-columns: minmax(0, 1fr); } }
-tr.elegido td { color: var(--ambar); }
+tr.elegido td { color: var(--dato); }
 .galeria { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espacio); }
 .galeria .ancha { grid-column: 1 / -1; }
 @media (max-width: 760px) { .galeria { grid-template-columns: 1fr; } }

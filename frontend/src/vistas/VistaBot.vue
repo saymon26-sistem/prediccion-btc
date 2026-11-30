@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { almacen } from "../almacen";
+import { COLORES, transparente } from "../colores";
 import Cifra from "../componentes/Cifra.vue";
 import Feed from "../componentes/Feed.vue";
 import Grafico from "../componentes/Grafico.vue";
@@ -30,9 +31,9 @@ const grafico = computed(() => {
     data: {
       labels: puntos.map((p) => fechaCorta(p.momento)),
       datasets: [
-        { label: "Bot", data: puntos.map((p) => p.bot), borderColor: "#f2a33a", borderWidth: 2, pointRadius: 0 },
-        { label: "Solo mantener BTC", data: puntos.map((p) => p.mantener_btc), borderColor: "#8ca3ab", borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0 },
-        { label: "Capital inicial", data: puntos.map(() => r.value.saldo_inicial), borderColor: "rgba(232,238,240,0.35)", borderWidth: 1, pointRadius: 0 },
+        { label: "Bot", data: puntos.map((p) => p.bot), borderColor: COLORES.accion, borderWidth: 2, pointRadius: 0 },
+        { label: "Solo mantener BTC", data: puntos.map((p) => p.mantener_btc), borderColor: COLORES.suave, borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0 },
+        { label: "Capital inicial", data: puntos.map(() => r.value.saldo_inicial), borderColor: transparente(COLORES.texto, 0.35), borderWidth: 1, pointRadius: 0 },
       ],
     },
     options: {

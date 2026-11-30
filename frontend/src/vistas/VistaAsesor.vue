@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { almacen } from "../almacen";
 import Cifra from "../componentes/Cifra.vue";
+import Metas from "../componentes/Metas.vue";
 import { numero, pct, tono, usd } from "../formato";
 
 const a = computed(() => almacen.asesor);
@@ -18,11 +19,14 @@ const intervalo = computed(() => {
            puntoMedio: x(m.value.rentabilidad_media_operacion_pct), lectura,
            tono: ic.superior < 0 ? "baja" : ic.inferior > 0 ? "sube" : "neutro" };
 });
-const COLORES = { dejar: "sube", retirar: "baja", retirar_parcial: "ambar", sin_ganancias: "neutro", datos_insuficientes: "neutro" };
+const COLORES = { dejar: "sube", retirar: "baja", retirar_parcial: "accion", sin_ganancias: "neutro", datos_insuficientes: "neutro" };
 </script>
 
 <template>
   <section class="seccion">
+    <Metas />
+
+    <h2 class="subtitulo">Análisis del asesor</h2>
     <div class="panel veredicto" :class="COLORES[a.veredicto]">
       <p class="suave">¿Conviene retirar las ganancias del bot o dejarlas trabajando?</p>
       <h2 class="titulo">{{ a.titulo }}</h2>
@@ -102,21 +106,22 @@ const COLORES = { dejar: "sube", retirar: "baja", retirar_parcial: "ambar", sin_
 </template>
 
 <style scoped>
+.subtitulo { margin-top: 1rem; }
 .veredicto { display: grid; gap: 0.9rem; border-width: 1px 1px 1px 6px; padding: clamp(1.25rem, 3vw, 2rem); }
 .veredicto.sube { border-left-color: var(--sube); }
 .veredicto.baja { border-left-color: var(--baja); }
-.veredicto.ambar { border-left-color: var(--ambar); }
+.veredicto.accion { border-left-color: var(--accion); }
 .veredicto.neutro { border-left-color: var(--texto-suave); }
 .titulo { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; }
 .veredicto.sube .titulo { color: var(--sube); }
 .veredicto.baja .titulo { color: var(--baja); }
-.veredicto.ambar .titulo { color: var(--ambar); }
+.veredicto.accion .titulo { color: var(--accion); }
 .razones { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; max-width: 75ch; }
 .reglas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.25rem 2rem; }
 .reglas h4 { font-family: var(--letra-titulo); font-weight: 600; margin: 0 0 0.3rem; font-size: 1rem; }
 .reglas p { font-size: 0.93rem; color: var(--texto-suave); }
 .intervalo { padding: 1.5rem 0 0.25rem; }
-.eje { position: relative; height: 2.2rem; border-radius: 999px; background: linear-gradient(90deg, rgba(242,131,122,0.12), transparent 50%, rgba(63,181,154,0.12)); }
+.eje { position: relative; height: 2.2rem; border-radius: 999px; background: linear-gradient(90deg, rgba(248,113,113,0.12), transparent 50%, rgba(52,211,153,0.12)); }
 .cero { position: absolute; left: 50%; top: -0.6rem; bottom: -0.6rem; width: 2px; background: var(--texto); }
 .cero span { position: absolute; bottom: calc(100% + 0.2rem); left: 50%; transform: translateX(-50%); font-size: 0.8rem; color: var(--texto-suave); white-space: nowrap; }
 .rango { position: absolute; top: 0.55rem; height: 1.1rem; border-radius: 999px; background: var(--texto-suave); }

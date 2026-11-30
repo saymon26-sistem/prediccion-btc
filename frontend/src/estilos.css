@@ -1,17 +1,19 @@
-/* Sistema visual: azul petróleo de base, ámbar Bitcoin como único acento,
-   verde agua y coral reservados para ganancia y pérdida. */
+/* Sistema visual: negro de base, violeta para lo que dice el modelo (datos),
+   naranja Bitcoin para lo que hace el bot (acciones), menta y coral solo para ganancia y pérdida. */
 :root {
-  --fondo: #0e2730;
-  --fondo-hondo: #0a1e25;
-  --panel: #133340;
-  --panel-claro: #1a4252;
-  --linea: #24505f;
-  --texto: #e8eef0;
-  --texto-suave: #9db2b9;
-  --ambar: #f2a33a;
-  --ambar-suave: rgba(242, 163, 58, 0.14);
-  --sube: #3fb59a;
-  --baja: #f2837a;
+  --fondo: #000000;
+  --fondo-hondo: #0a0a0a;
+  --panel: #141416;
+  --panel-claro: #1f1f23;
+  --linea: #26262b;
+  --texto: #f4f4f5;
+  --texto-suave: #a1a1aa;
+  --dato: #a685ff;
+  --dato-suave: rgba(166, 133, 255, 0.16);
+  --accion: #ff8a1f;
+  --accion-suave: rgba(255, 138, 31, 0.14);
+  --sube: #34d399;
+  --baja: #f87171;
 
   --letra-titulo: "Bricolage Grotesque", "Segoe UI", sans-serif;
   --letra-texto: "Instrument Sans", "Segoe UI", sans-serif;
@@ -45,8 +47,8 @@ h2 { font-size: clamp(1.35rem, 2.4vw, 1.75rem); }
 h3 { font-size: 1.1rem; }
 p { margin: 0; max-width: 72ch; }
 
-a { color: var(--ambar); }
-:focus-visible { outline: 2px solid var(--ambar); outline-offset: 3px; }
+a { color: var(--accion); }
+:focus-visible { outline: 2px solid var(--accion); outline-offset: 3px; }
 
 .cifra { font-family: var(--letra-titulo); font-variant-numeric: tabular-nums; }
 .sube { color: var(--sube); }
@@ -71,7 +73,7 @@ a { color: var(--ambar); }
 
 .tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.92rem; }
 .tabla th { text-align: left; font-weight: 500; color: var(--texto-suave); padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--linea); }
-.tabla td { padding: 0.55rem 0.75rem; border-bottom: 1px solid rgba(36, 80, 95, 0.5); }
+.tabla td { padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--linea); }
 .tabla td.num, .tabla th.num { text-align: right; }
 .tabla-desplazable { overflow-x: auto; }
 .tabla-desplazable .tabla { min-width: 480px; }
@@ -80,7 +82,7 @@ a { color: var(--ambar); }
   font: inherit; font-weight: 500; color: var(--texto); background: var(--panel-claro);
   border: 1px solid var(--linea); border-radius: var(--radio-control); padding: 0.45rem 1rem; cursor: pointer;
 }
-.boton:hover { border-color: var(--ambar); }
+.boton:hover { border-color: var(--accion); }
 
 .nota { font-size: 0.88rem; color: var(--texto-suave); }
 .resumen-grafico { font-size: 0.92rem; margin-top: 0.75rem; }

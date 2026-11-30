@@ -24,12 +24,12 @@ const supera = computed(() => props.probabilidad >= props.umbral);
 <style scoped>
 .termometro { padding-top: 2.6rem; }
 .pista { position: relative; height: 1.1rem; background: var(--fondo-hondo); border-radius: 999px; border: 1px solid var(--linea); }
-.relleno { height: 100%; border-radius: 999px; background: var(--texto-suave); transition: width 0.6s ease; }
-.relleno.supera { background: var(--ambar); }
+.relleno { height: 100%; border-radius: 999px; background: var(--dato); opacity: 0.5; transition: width 0.6s ease; }
+.relleno.supera { opacity: 1; }
 .marca { position: absolute; top: -0.45rem; bottom: -0.45rem; width: 2px; background: var(--texto); }
 .marca span { position: absolute; bottom: calc(100% + 0.3rem); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.82rem; color: var(--texto-suave); }
 .marca.normal span { transform: translateX(-100%); }
-.marca.umbral { background: var(--ambar); }
-.marca.umbral span { transform: translateX(0); color: var(--ambar); }
+.marca.umbral { background: var(--accion); }
+.marca.umbral span { transform: translateX(0); color: var(--accion); }
 .escala { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--texto-suave); margin-top: 0.4rem; }
 </style>

@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.metrics import (
     average_precision_score, f1_score, precision_recall_curve,
     precision_score, recall_score, roc_auc_score,
@@ -45,6 +46,19 @@ def umbral_optimo(y_real: pd.Series, probabilidad: np.ndarray) -> float:
     precision, recall, umbrales = precision_recall_curve(y_real, probabilidad)
     f1 = 2 * precision * recall / np.clip(precision + recall, 1e-12, None)
     return float(umbrales[np.argmax(f1[:-1])])
+
+
+def probabilidad_fuera_de_muestra(modelo, X: pd.DataFrame, y: pd.Series, cv) -> pd.Series:
+    """Probabilidades de validación cruzada temporal.
+
+    Cada bloque se predice con un modelo entrenado solo con los bloques anteriores; el primer
+    bloque queda sin predicción y se descarta. Sirve para elegir el umbral sin usar validación.
+    """
+    probabilidad = pd.Series(np.nan, index=X.index)
+    for entrena, valida in cv.split(X):
+        ajustado = clone(modelo).fit(X.iloc[entrena], y.iloc[entrena])
+        probabilidad.iloc[valida] = ajustado.predict_proba(X.iloc[valida])[:, 1]
+    return probabilidad.dropna()
 
 
 def metricas(y_real: pd.Series, probabilidad: np.ndarray, umbral: float) -> dict[str, float]:
