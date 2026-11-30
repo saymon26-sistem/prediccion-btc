@@ -107,15 +107,17 @@ Web propia (sin plantillas ni constructores de páginas): **FastAPI** en el back
 
 | Sección | Qué muestra |
 |---|---|
-| Ahora | Probabilidad calibrada de una subida fuerte en las próximas 4 h, señal, precio y actividad en vivo |
-| Bot simulado | Valor, ganancias y pérdidas, posición abierta, comparación con mantener BTC y todas las operaciones |
+| Ahora | Alerta de movimiento fuerte: probabilidad calibrada del modelo para las próximas 4 h (anticipa la intensidad, no la dirección), precio y actividad en vivo |
+| Bot simulado | Experimento que muestra que usar el modelo como señal de compra no es rentable: valor, ganancias y pérdidas, posición abierta, comparación con mantener BTC y todas las operaciones |
 | ¿Retirar o dejar? | Análisis de si conviene retirar ganancias: suerte frente a ventaja real (intervalo de confianza), caída desde el máximo |
-| Cómo se evaluó | Resultados de `modelamiento/03_evaluacion`: F1, significancia, diagnóstico de ajuste, importancia de variables, simulación con costos |
+| Cómo se evaluó | Resultados de `modelamiento/03_evaluacion` y `05_direccion_y_lineas_base`: F1, significancia, diagnóstico de ajuste, importancia de variables, dirección del movimiento y simulación con costos |
 | Proyecto | Metodología, limitaciones y configuración |
 
-**Bot simulado (paper trading):** opera con dinero ficticio sobre precios reales de Binance. Con cada señal compra con una
-fracción del efectivo y vende 4 horas después, pagando comisión y deslizamiento. Es **determinista**: al arrancar
-reconstruye todo su historial desde `BOT_INICIO`, así no pierde nada aunque el servidor se reinicie.
+**Bot simulado (paper trading):** opera con dinero ficticio sobre precios reales de Binance. Con cada alerta del modelo
+compra con una fracción del efectivo y vende 4 horas después, pagando comisión y deslizamiento. Es un **experimento**: muestra
+que usar el modelo como señal de compra no es rentable, porque tras una alerta solo el ≈ 51 % de los movimientos fuertes es
+al alza. Es **determinista**: al arrancar reconstruye todo su historial desde `BOT_INICIO`, así no pierde nada aunque el
+servidor se reinicie.
 
 ### Ejecutar en local
 

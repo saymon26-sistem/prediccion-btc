@@ -6,6 +6,7 @@ import Cifra from "../componentes/Cifra.vue";
 import Feed from "../componentes/Feed.vue";
 import Grafico from "../componentes/Grafico.vue";
 import { cierreDeVela, fechaCorta, fechaUTC, fechaHora, hora, numero, pct, tono, usd } from "../formato";
+import { DIRECCION } from "../hallazgos";
 
 const r = computed(() => almacen.bot.resumen);
 const mantenerBtc = computed(() => {
@@ -20,6 +21,7 @@ const FILTROS = { todas: "Todas", ganadoras: "Ganadoras", perdedoras: "Perdedora
 const filtradas = computed(() => almacen.bot.operaciones.filter((o) =>
   filtro.value === "todas" ? true : filtro.value === "ganadoras" ? o.ganancia > 0 : o.ganancia <= 0));
 const config = computed(() => almacen.estado.configuracion);
+const costoPorOperacion = computed(() => (config.value.comision + config.value.deslizamiento) * 2 * 100);
 
 const grafico = computed(() => {
   const serie = almacen.bot.patrimonio;
@@ -51,9 +53,21 @@ const grafico = computed(() => {
       <h2>Bot simulado</h2>
       <p class="suave">
         Opera desde el {{ fechaUTC(config.bot_inicio) }} con {{ usd(config.saldo_inicial, 0) }} ficticios y precios reales.
-        Con cada señal compra con el {{ pct(config.fraccion_operacion * 100, 0) }} del efectivo y vende 4 horas después,
+        Con cada alerta del modelo compra con el {{ pct(config.fraccion_operacion * 100, 0) }} del efectivo y vende 4 horas después,
         pagando {{ pct(config.comision * 100, 1) }} de comisión y {{ pct(config.deslizamiento * 100, 2) }} de deslizamiento por lado.
       </p>
+    </div>
+
+    <div class="panel experimento">
+      <h3>Un experimento, no una estrategia</h3>
+      <p>
+        El bot usa el modelo como señal de compra para mostrar qué pasa si se hace: <strong>no es rentable</strong>.
+        El modelo anticipa movimientos fuertes, pero no su dirección. Tras una alerta, solo el
+        {{ pct(DIRECCION.alcistasConAlerta) }} de los movimientos fuertes fue al alza (normal:
+        {{ pct(DIRECCION.alcistasNormal) }}) y el retorno medio a 4 horas fue de {{ pct(DIRECCION.retornoConAlerta, 3, true) }},
+        frente a ≈ {{ pct(costoPorOperacion, 1) }} de costos por operación.
+      </p>
+      <p class="nota">Fuente: evaluación con datos de enero a octubre de 2026 (modelamiento 05).</p>
     </div>
 
     <div class="rejilla-cifras">
@@ -118,7 +132,7 @@ const grafico = computed(() => {
             <strong class="cifra" :class="tono(o.ganancia)">{{ usd(o.ganancia) }}<small>{{ pct(o.rentabilidad_pct, 2, true) }}</small></strong>
           </li>
         </ul>
-        <p v-if="!almacen.bot.operaciones.length" class="nota">El bot aún no ha cerrado operaciones. Comprará en la próxima señal.</p>
+        <p v-if="!almacen.bot.operaciones.length" class="nota">El bot aún no ha cerrado operaciones. Comprará en la próxima alerta.</p>
         <button v-if="mostradas < filtradas.length" class="boton mas" @click="mostradas += 30">
           Mostrar 30 más
         </button>
@@ -132,6 +146,8 @@ const grafico = computed(() => {
 </template>
 
 <style scoped>
+.experimento { border-color: var(--accion); background: var(--accion-suave); }
+.experimento p { margin: 0 0 0.5rem; }
 .posicion { border-color: var(--sube); }
 .mas { margin-top: 1rem; }
 .conteo { margin: 0 0 0.6rem; }
