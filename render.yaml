@@ -4,6 +4,7 @@ services:
     name: prediccion-btc
     runtime: docker
     plan: free
+    region: frankfurt          # Binance bloquea (error 418) los servidores de Render en EE. UU.
     healthCheckPath: /api/salud
     envVars:
       - key: BOT_INICIO          # fecha desde la que el bot reconstruye su historial
