@@ -73,8 +73,8 @@ class BotSimulado:
         self.efectivo -= invertido
         return {"tipo": "compra", "momento": momento, "probabilidad": probabilidad, "precio": precio,
                 "monto": invertido,
-                "mensaje": f"🟢 Compra: {numero(invertido)} USDT a {numero(precio)} "
-                           f"(probabilidad {porcentaje(probabilidad)}). "
+                "mensaje": f"🟢 Bot simulado (experimento) · Compra tras una alerta: {numero(invertido)} USDT a "
+                           f"{numero(precio)} (probabilidad del modelo {porcentaje(probabilidad)}). "
                            f"Venta programada en {self.horizonte.components.hours} h."}
 
     def _vender(self, apertura: pd.Timestamp, cierre: float, momento: pd.Timestamp) -> dict:
@@ -90,7 +90,7 @@ class BotSimulado:
         icono = "✅" if ganancia > 0 else "🔴"
         return {"tipo": "venta", "momento": momento, "precio": precio, "ganancia": ganancia,
                 "rentabilidad_pct": operacion.rentabilidad_pct,
-                "mensaje": f"{icono} Venta a {numero(precio)}: {'ganancia' if ganancia > 0 else 'pérdida'} de "
+                "mensaje": f"{icono} Bot simulado (experimento) · Venta a {numero(precio)}: {'ganancia' if ganancia > 0 else 'pérdida'} de "
                            f"{numero(abs(ganancia))} USDT ({porcentaje(operacion.rentabilidad_pct / 100, 2, signo=True)})."}
 
     def resumen(self, precio_actual: float) -> dict:

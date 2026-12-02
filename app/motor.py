@@ -15,7 +15,7 @@ from config.parametros import HORIZONTE_H
 
 registro = logging.getLogger(__name__)
 CALENTAMIENTO = pd.Timedelta(days=10)   # historia previa que necesitan las ventanas móviles (7 días + margen)
-TIPOS_TELEGRAM = {"compra", "venta"}   # la compra ya incluye la señal que la originó
+TIPOS_TELEGRAM = {"compra", "venta"}   # la compra ya incluye la alerta que la originó
 
 
 class Motor:
@@ -100,13 +100,14 @@ class Motor:
     def _evento_analisis(self, apertura: pd.Timestamp, fila: pd.Series, momento: pd.Timestamp, ocupado: bool) -> dict:
         probabilidad, precio = fila["probabilidad"], numero(fila["close"])
         if fila["senal"]:
-            accion = "Ya hay una posición abierta: no se compra." if ocupado else "El bot compra."
+            accion = ("Bot simulado: ya tiene una posición abierta, no compra." if ocupado
+                      else "Bot simulado (experimento): compra.")
             return {"tipo": "senal", "momento": momento, "probabilidad": probabilidad, "precio": fila["close"],
-                    "mensaje": f"📈 Señal: probabilidad de subida fuerte {porcentaje(probabilidad)} "
+                    "mensaje": f"⚡ Alerta de movimiento fuerte: probabilidad del modelo {porcentaje(probabilidad)} "
                                f"(umbral {porcentaje(self.predictor.umbral)}, normal {porcentaje(self.predictor.tasa_base)}) "
-                               f"con BTC en {precio}. {accion}"}
+                               f"con BTC en {precio}. Anticipa la intensidad, no la dirección. {accion}"}
         return {"tipo": "analisis", "momento": momento, "probabilidad": probabilidad, "precio": fila["close"],
-                "mensaje": f"Vela cerrada en {precio}: probabilidad {porcentaje(probabilidad)}, sin señal."}
+                "mensaje": f"Vela cerrada en {precio}: probabilidad del modelo {porcentaje(probabilidad)}, sin alerta."}
 
     def _registrar(self, evento: dict) -> None:
         self.eventos.append(evento)

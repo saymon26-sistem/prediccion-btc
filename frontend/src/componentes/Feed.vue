@@ -7,13 +7,13 @@ const soloAcciones = ref(true);
 const visibles = computed(() =>
   props.eventos.filter((e) => !(props.conFiltro && soloAcciones.value && e.tipo === "analisis")).slice(0, props.limite),
 );
-const ETIQUETAS = { analisis: "Análisis", senal: "Señal", compra: "Compra", venta: "Venta", sistema: "Sistema" };
+const ETIQUETAS = { analisis: "Análisis", senal: "Alerta", compra: "Compra", venta: "Venta", sistema: "Sistema" };
 </script>
 
 <template>
   <div>
     <label v-if="conFiltro" class="filtro">
-      <input type="checkbox" v-model="soloAcciones" /> Ocultar los análisis horarios sin señal
+      <input type="checkbox" v-model="soloAcciones" /> Ocultar los análisis horarios sin alerta
     </label>
     <p v-if="!visibles.length" class="nota">Todavía no hay actividad. El bot analiza cada vela al cerrar la hora.</p>
     <ol class="feed">

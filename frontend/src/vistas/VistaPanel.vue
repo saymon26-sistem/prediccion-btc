@@ -82,7 +82,7 @@ const grafico = computed(() => {
           barPercentage: 0.12, categoryPercentage: 1, grouped: false, yAxisID: "precio", order: 3 },
         { label: "Apertura y cierre", data: lista.map((v) => [v.apertura, v.cierre]), backgroundColor: colorVela,
           barPercentage: 0.7, categoryPercentage: 1, grouped: false, yAxisID: "precio", order: 2 },
-        { label: "Señal", type: "line", data: lista.map((v) => (v.senal ? v.maximo * 1.002 : null)), showLine: false,
+        { label: "Alerta", type: "line", data: lista.map((v) => (v.senal ? v.maximo * 1.002 : null)), showLine: false,
           pointRadius: 4, pointBackgroundColor: COLORES.accion, pointBorderWidth: 0, yAxisID: "precio", order: 1 },
         { label: "Probabilidad", data: lista.map((v) => v.probabilidad * 100), grouped: false, yAxisID: "prob", order: 2,
           backgroundColor: lista.map((v) => (v.senal ? COLORES.dato : transparente(COLORES.dato, 0.4))), barPercentage: 0.7, categoryPercentage: 1 },
