@@ -7,11 +7,12 @@ import numpy as np
 import pandas as pd
 
 from app.ajustes import (
-    BOT_INICIO, COSTO_POR_LADO, FRACCION_OPERACION, SALDO_INICIAL, SEGUNDOS_ENTRE_REVISIONES,
+    BOT_INICIO, COSTO_POR_LADO, FILTRO_COSTOS_K, FRACCION_OPERACION, SALDO_INICIAL, SEGUNDOS_ENTRE_REVISIONES,
 )
 from app.bot import BotSimulado
 from app.formato import numero, porcentaje
 from config.parametros import HORIZONTE_H
+from src.estrategias import movimiento_esperado
 
 registro = logging.getLogger(__name__)
 CALENTAMIENTO = pd.Timedelta(days=10)   # historia previa que necesitan las ventanas móviles (7 días + margen)
@@ -21,7 +22,7 @@ TIPOS_TELEGRAM = {"compra", "venta"}   # la compra ya incluye la alerta que la o
 class Motor:
     def __init__(self, fuente, predictor, telegram) -> None:
         self.fuente, self.predictor, self.telegram = fuente, predictor, telegram
-        self.bot = BotSimulado(SALDO_INICIAL, FRACCION_OPERACION, COSTO_POR_LADO, HORIZONTE_H)
+        self.bot = BotSimulado(SALDO_INICIAL, FRACCION_OPERACION, COSTO_POR_LADO, HORIZONTE_H, FILTRO_COSTOS_K)
         self.velas = pd.DataFrame()
         self.predicciones = pd.DataFrame()
         self.eventos: deque[dict] = deque(maxlen=500)
@@ -92,7 +93,8 @@ class Motor:
             momento = apertura + pd.Timedelta(hours=1)
             ocupado = self.bot.posicion is not None and apertura < self.bot.posicion.salida_programada
             eventos.append(self._evento_analisis(apertura, fila, momento, ocupado))
-            eventos.extend(self.bot.procesar_vela(apertura, fila["close"], fila["probabilidad"], fila["senal"]))
+            eventos.extend(self.bot.procesar_vela(apertura, fila["close"], fila["probabilidad"], fila["senal"],
+                                                  fila["volatilidad_24h"]))
         for evento in eventos:
             self._registrar(evento)
         return eventos
@@ -100,14 +102,25 @@ class Motor:
     def _evento_analisis(self, apertura: pd.Timestamp, fila: pd.Series, momento: pd.Timestamp, ocupado: bool) -> dict:
         probabilidad, precio = fila["probabilidad"], numero(fila["close"])
         if fila["senal"]:
-            accion = ("Bot simulado: ya tiene una posición abierta, no compra." if ocupado
-                      else "Bot simulado (experimento): compra.")
+            accion = self._accion_del_bot(fila["volatilidad_24h"], ocupado)
             return {"tipo": "senal", "momento": momento, "probabilidad": probabilidad, "precio": fila["close"],
                     "mensaje": f"⚡ Alerta de movimiento fuerte: probabilidad del modelo {porcentaje(probabilidad)} "
                                f"(umbral {porcentaje(self.predictor.umbral)}, normal {porcentaje(self.predictor.tasa_base)}) "
                                f"con BTC en {precio}. Anticipa la intensidad, no la dirección. {accion}"}
         return {"tipo": "analisis", "momento": momento, "probabilidad": probabilidad, "precio": fila["close"],
                 "mensaje": f"Vela cerrada en {precio}: probabilidad del modelo {porcentaje(probabilidad)}, sin alerta."}
+
+    def _accion_del_bot(self, volatilidad_24h: float, ocupado: bool) -> str:
+        if ocupado:
+            return "Bot simulado: ya tiene una posición abierta, no compra."
+        if np.isnan(volatilidad_24h):
+            return "Bot simulado: aún no hay historia para estimar el movimiento esperado, no compra."
+        if not self.bot.cubre_costos(volatilidad_24h):
+            esperado = movimiento_esperado(volatilidad_24h, HORIZONTE_H)
+            minimo = self.bot.filtro_costos_k * 2 * self.bot.costo
+            return (f"Bot simulado: el movimiento esperado ({porcentaje(esperado, 2)}) no cubre "
+                    f"{self.bot.filtro_costos_k:g} veces los costos ({porcentaje(minimo, 2)}), no compra.")
+        return "Bot simulado (experimento): compra."
 
     def _registrar(self, evento: dict) -> None:
         self.eventos.append(evento)
@@ -124,7 +137,7 @@ class Motor:
     # ------------------------------------------------------------------ consultas
     def prediccion_actual(self) -> dict:
         ultima = self.predicciones.iloc[-1]
-        movimiento = ultima["volatilidad_24h"] * np.sqrt(HORIZONTE_H)
+        movimiento = movimiento_esperado(ultima["volatilidad_24h"], HORIZONTE_H)
         return {
             "vela": self.predicciones.index[-1],
             "cierre": ultima["close"],

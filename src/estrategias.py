@@ -18,13 +18,17 @@ def alertas_del_modelo(predictor, datos: pd.DataFrame) -> pd.Series:
     return pd.Series(probabilidad >= predictor.umbral, index=datos.index)
 
 
-def cubre_costos(volatilidad_24h: pd.Series, horizonte_h: int, factor: float, costo_total: float) -> pd.Series:
-    """True en las horas en que el movimiento esperado supera `factor` veces el costo total de una operación.
+def movimiento_esperado(volatilidad_24h, horizonte_h: int):
+    """Movimiento esperado del precio en `horizonte_h` horas: volatilidad horaria de 24 h × √horizonte.
 
-    El movimiento esperado es la volatilidad horaria de las últimas 24 h escalada por √horizonte, la
-    misma escala con la que se define la variable objetivo. Solo usa información pasada.
+    Es la misma escala con la que se define la variable objetivo y solo usa información pasada.
     """
-    return volatilidad_24h * np.sqrt(horizonte_h) > factor * costo_total
+    return volatilidad_24h * np.sqrt(horizonte_h)
+
+
+def cubre_costos(volatilidad_24h, horizonte_h: int, factor: float, costo_total: float):
+    """True cuando el movimiento esperado supera `factor` veces el costo total de una operación."""
+    return movimiento_esperado(volatilidad_24h, horizonte_h) > factor * costo_total
 
 
 def simular_bot(bot, cierres: pd.Series, senal: pd.Series) -> pd.Series:

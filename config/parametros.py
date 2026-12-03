@@ -39,6 +39,7 @@ DESLIZAMIENTO = 0.0005       # diferencia estimada entre el precio esperado y el
 FACTORES_FILTRO_COSTOS = [1, 2, 3]   # k: el movimiento esperado debe superar k veces el costo total de operar
 FRACCION_SIMULACION = 1.0            # todo el capital en cada compra, para comparar con comprar y mantener
 PATRIMONIO_INICIAL = 1.0             # patrimonio relativo: 1 = capital inicial
+FACTOR_FILTRO_COSTOS = 3             # k elegido en el modelamiento 07 para el bot de la web (0 = sin filtro)
 ARCHIVO_CANDIDATOS = RUTA_MODELOS / "candidatos.joblib"     # modelos ajustados en modelamiento/02
 ARCHIVO_MODELO = RUTA_MODELOS / "modelo_btc.joblib"
 ARCHIVO_MODELO_JSON = RUTA_MODELOS / "modelo_btc.json"      # formato nativo de XGBoost (portable)

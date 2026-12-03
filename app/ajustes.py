@@ -4,7 +4,7 @@ import os
 import pandas as pd
 from dotenv import load_dotenv
 
-from config.parametros import COMISION, DESLIZAMIENTO, RAIZ
+from config.parametros import COMISION, DESLIZAMIENTO, FACTOR_FILTRO_COSTOS, RAIZ
 
 load_dotenv(RAIZ / ".env")   # en local, las claves pueden ir en un archivo .env (nunca se sube a GitHub)
 
@@ -12,6 +12,8 @@ load_dotenv(RAIZ / ".env")   # en local, las claves pueden ir en un archivo .env
 SALDO_INICIAL = float(os.getenv("SALDO_INICIAL", "1000"))
 FRACCION_OPERACION = float(os.getenv("FRACCION_OPERACION", "0.5"))  # parte del efectivo que usa cada compra
 COSTO_POR_LADO = COMISION + DESLIZAMIENTO
+# Filtro de costos (modelamiento 07): solo compra si el movimiento esperado supera k veces el costo total; 0 lo apaga
+FILTRO_COSTOS_K = float(os.getenv("FILTRO_COSTOS_K", str(FACTOR_FILTRO_COSTOS)))
 # Fecha fija de inicio: el bot es determinista y reconstruye su historial desde aquí al arrancar
 BOT_INICIO = pd.Timestamp(os.getenv("BOT_INICIO", "2026-11-01"), tz="UTC")
 
