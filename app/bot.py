@@ -1,6 +1,7 @@
 """Bot simulado (paper trading): opera con dinero ficticio sobre precios reales de Binance.
 
-Regla: si la vela que acaba de cerrar trae señal y no hay posición abierta, compra con una
+Regla: si la vela que acaba de cerrar trae alerta, no hay posición abierta y el movimiento esperado
+supera k veces el costo total de la operación (filtro de costos, modelamiento 07), compra con una
 fracción del efectivo al cierre; vende al cierre de la vela que está `horizonte_h` horas después.
 Cada compra y cada venta pagan comisión + deslizamiento. El bot es determinista: con los mismos
 precios y el mismo modelo siempre llega al mismo estado, así que puede reconstruirse al reiniciar.
@@ -10,6 +11,7 @@ from dataclasses import asdict, dataclass
 import pandas as pd
 
 from app.formato import numero, porcentaje
+from src.estrategias import cubre_costos
 
 
 @dataclass
@@ -36,11 +38,14 @@ class Operacion:
 
 
 class BotSimulado:
-    def __init__(self, saldo_inicial: float, fraccion: float, costo_por_lado: float, horizonte_h: int) -> None:
+    def __init__(self, saldo_inicial: float, fraccion: float, costo_por_lado: float, horizonte_h: int,
+                 filtro_costos_k: float = 0.0) -> None:
         self.saldo_inicial = saldo_inicial
         self.fraccion = fraccion
         self.costo = costo_por_lado
+        self.horizonte_h = horizonte_h
         self.horizonte = pd.Timedelta(hours=horizonte_h)
+        self.filtro_costos_k = filtro_costos_k
         self.efectivo = saldo_inicial
         self.posicion: Posicion | None = None
         self.operaciones: list[Operacion] = []
@@ -50,15 +55,25 @@ class BotSimulado:
     def valor_total(self, precio: float) -> float:
         return self.efectivo + (self.posicion.cantidad_btc * precio if self.posicion else 0.0)
 
-    def procesar_vela(self, apertura: pd.Timestamp, cierre: float, probabilidad: float, senal: bool) -> list[dict]:
-        """Procesa una vela cerrada y devuelve los eventos que generó."""
+    def cubre_costos(self, volatilidad_24h: float) -> bool:
+        """¿El movimiento esperado supera k veces el costo total (comprar + vender)? Con k = 0 no se filtra."""
+        return self.filtro_costos_k == 0 or bool(
+            cubre_costos(volatilidad_24h, self.horizonte_h, self.filtro_costos_k, 2 * self.costo))
+
+    def procesar_vela(self, apertura: pd.Timestamp, cierre: float, probabilidad: float, senal: bool,
+                      volatilidad_24h: float = float("nan")) -> list[dict]:
+        """Procesa una vela cerrada y devuelve los eventos que generó.
+
+        Con el filtro activo, si falta `volatilidad_24h` el bot no compra: sin movimiento esperado no
+        puede saber si cubre los costos.
+        """
         momento = apertura + pd.Timedelta(hours=1)   # hora real en que cerró la vela
         eventos = []
 
         if self.posicion and apertura >= self.posicion.salida_programada:
             eventos.append(self._vender(apertura, cierre, momento))
 
-        if senal and self.posicion is None:
+        if senal and self.posicion is None and self.cubre_costos(volatilidad_24h):
             eventos.append(self._comprar(apertura, cierre, probabilidad, momento))
 
         self.patrimonio.append({"momento": momento, "valor": self.valor_total(cierre), "precio": cierre})

@@ -16,14 +16,23 @@ const p = computed(() => almacen.estado.prediccion);
 const posicion = computed(() => almacen.estado.bot.posicion);
 const veces = computed(() => p.value.probabilidad / p.value.tasa_base);
 
-// Qué hace el bot con la vela actual: comprar solo si hay señal y no tiene una posición abierta
+// Movimiento mínimo que exige el filtro de costos: k veces lo que cuesta comprar y vender
+const configuracion = computed(() => almacen.estado.configuracion);
+const minimoPct = computed(() => configuracion.value.filtro_costos_k * (configuracion.value.comision + configuracion.value.deslizamiento) * 2 * 100);
+
+// Qué hace el bot con la vela actual: comprar solo si hay alerta, el movimiento cubre los costos y no hay posición
 const decision = computed(() => {
-  if (p.value.senal && !posicion.value) {
+  const cubreCostos = configuracion.value.filtro_costos_k === 0 || p.value.movimiento_esperado_pct > minimoPct.value;
+  if (p.value.senal && !posicion.value && cubreCostos) {
     return { accion: "Comprar", compra: true, texto: `Hay alerta: ${pct(p.value.probabilidad * 100)} supera el umbral de ${pct(p.value.umbral * 100)}.` };
   }
   if (posicion.value) {
     return { accion: "Mantener", compra: false,
       texto: `Ya hay una posición abierta de ${usd(posicion.value.invertido)}; se vende a las ${hora(posicion.value.salida_programada)}` };
+  }
+  if (p.value.senal) {
+    return { accion: "Esperar", compra: false,
+      texto: `Hay alerta, pero el movimiento esperado (± ${pct(p.value.movimiento_esperado_pct, 2)}) no cubre ${configuracion.value.filtro_costos_k} veces los costos (${pct(minimoPct.value, 2)}).` };
   }
   return { accion: "Esperar", compra: false, texto: `Sin alerta: ${pct(p.value.probabilidad * 100)} está bajo el umbral de ${pct(p.value.umbral * 100)}.` };
 });

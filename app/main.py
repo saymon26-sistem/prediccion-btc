@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconn
 from fastapi.staticfiles import StaticFiles
 
 from app import asesor
-from app.ajustes import BOT_INICIO, FUENTE_DATOS, FRACCION_OPERACION, SALDO_INICIAL, ZONA_HORARIA
+from app.ajustes import BOT_INICIO, FILTRO_COSTOS_K, FUENTE_DATOS, FRACCION_OPERACION, SALDO_INICIAL, ZONA_HORARIA
 from app.mercado import crear_fuente
 from app.motor import Motor, a_json
 from app.notificaciones import Telegram
@@ -56,7 +56,7 @@ def estado() -> dict:
         "configuracion": {"bot_inicio": BOT_INICIO, "saldo_inicial": SALDO_INICIAL,
                           "fraccion_operacion": FRACCION_OPERACION, "comision": COMISION,
                           "deslizamiento": DESLIZAMIENTO, "zona_horaria": ZONA_HORARIA,
-                          "fuente_datos": FUENTE_DATOS},
+                          "fuente_datos": FUENTE_DATOS, "filtro_costos_k": FILTRO_COSTOS_K},
     })
 
 

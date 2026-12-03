@@ -65,6 +65,20 @@ def probabilidad_fuera_de_muestra(modelo, X: pd.DataFrame, y: pd.Series, cv) -> 
     return probabilidad.dropna()
 
 
+def umbral_fuera_de_muestra(modelo, X: pd.DataFrame, y: pd.Series, cv) -> float:
+    """Umbral que maximiza el F1 usando solo el entrenamiento (validación cruzada temporal)."""
+    probabilidad = probabilidad_fuera_de_muestra(modelo, X, y, cv)
+    return umbral_optimo(y.loc[probabilidad.index], probabilidad.to_numpy())
+
+
+def con_pesos_de_clase(modelo, y: pd.Series):
+    """Copia sin entrenar del modelo con `scale_pos_weight` = negativos / positivos de `y`.
+
+    Es la regla del modelamiento 02 para el desbalance, recalculada para cada variable objetivo.
+    """
+    return clone(modelo).set_params(scale_pos_weight=(1 - y.mean()) / y.mean())
+
+
 # Métricas que miden qué tan bien un puntaje ordena los casos, sin depender de un umbral
 METRICAS_ORDEN = {"ROC-AUC": roc_auc_score, "PR-AUC": average_precision_score}
 
@@ -83,6 +97,20 @@ def metricas(y_real: pd.Series, probabilidad: np.ndarray, umbral: float) -> dict
         "recall": recall_score(y_real, prediccion),
         **metricas_orden(y_real, probabilidad),
     }
+
+
+def evaluar_modelo(modelo, X_entrenamiento: pd.DataFrame, y_entrenamiento: pd.Series,
+                   X_evaluacion: pd.DataFrame, y_evaluacion: pd.Series, cv) -> tuple[dict[str, float], np.ndarray]:
+    """Entrena con todo el entrenamiento y mide en el conjunto de evaluación.
+
+    El umbral del F1 se elige solo con el entrenamiento (validación cruzada temporal), así que ninguna
+    métrica se ajusta mirando el conjunto evaluado. "PR-AUC / azar" es cuántas veces supera el PR-AUC
+    a la frecuencia del evento. Devuelve las métricas y la probabilidad en el conjunto evaluado.
+    """
+    umbral = umbral_fuera_de_muestra(modelo, X_entrenamiento, y_entrenamiento, cv)
+    probabilidad = clone(modelo).fit(X_entrenamiento, y_entrenamiento).predict_proba(X_evaluacion)[:, 1]
+    resultado = metricas(y_evaluacion, probabilidad, umbral)
+    return {"umbral": umbral, **resultado, "PR-AUC / azar": resultado["PR-AUC"] / y_evaluacion.mean()}, probabilidad
 
 
 def logistica_linea_base(numericas: list[str], categoricas: tuple[str, ...] = ()) -> Pipeline:
