@@ -23,6 +23,10 @@ ARCHIVO_DATASET = RUTA_MODIFICADA / "dataset_modelo.parquet"
 HORIZONTE_H = 4
 UMBRAL_SIGMAS = 1.0
 
+# Sensibilidad del objetivo (modelamiento 06): rejilla de horizontes y umbrales alternativos
+HORIZONTES_SENSIBILIDAD = [2, 4, 8]
+UMBRALES_SENSIBILIDAD = [0.5, 1.0, 1.5]
+
 # Modelado: partición temporal (entrenamiento ≤ FIN_ENTRENAMIENTO < validación ≤ FIN_VALIDACION < prueba)
 FIN_ENTRENAMIENTO = "2024-12-31"
 FIN_VALIDACION = "2025-12-31"
