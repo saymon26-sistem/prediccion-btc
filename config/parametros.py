@@ -35,6 +35,10 @@ PARTICIONES_CV = 5           # pliegues de la validación cruzada temporal
 ITERACIONES_BUSQUEDA = 20    # combinaciones de hiperparámetros probadas por modelo
 COMISION = 0.001             # comisión de Binance spot por operación (0.1 %, se paga al comprar y al vender)
 DESLIZAMIENTO = 0.0005       # diferencia estimada entre el precio esperado y el ejecutado (0.05 % por operación)
+# Simulación de estrategias (modelamiento 07)
+FACTORES_FILTRO_COSTOS = [1, 2, 3]   # k: el movimiento esperado debe superar k veces el costo total de operar
+FRACCION_SIMULACION = 1.0            # todo el capital en cada compra, para comparar con comprar y mantener
+PATRIMONIO_INICIAL = 1.0             # patrimonio relativo: 1 = capital inicial
 ARCHIVO_CANDIDATOS = RUTA_MODELOS / "candidatos.joblib"     # modelos ajustados en modelamiento/02
 ARCHIVO_MODELO = RUTA_MODELOS / "modelo_btc.joblib"
 ARCHIVO_MODELO_JSON = RUTA_MODELOS / "modelo_btc.json"      # formato nativo de XGBoost (portable)

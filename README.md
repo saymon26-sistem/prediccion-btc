@@ -46,7 +46,8 @@ prediccion-btc/
 │   ├── 03_evaluacion.ipynb                   # prueba, significancia, calibración, simulación y modelo final
 │   ├── 04_desbalance.ipynb                   # ¿hace falta tratar el desbalance? pesos, submuestreo y SMOTE
 │   ├── 05_direccion_y_lineas_base.ipynb      # ¿predice la dirección? y comparación con reglas simples
-│   └── 06_sensibilidad_objetivo.ipynb        # ¿por qué 4 h y 1σ? rejilla de 9 objetivos alternativos
+│   ├── 06_sensibilidad_objetivo.ipynb        # ¿por qué 4 h y 1σ? rejilla de 9 objetivos alternativos
+│   └── 07_estrategias_bot.ipynb              # estrategias del bot con costos frente a comprar y mantener
 ├── src/                       # funciones reutilizables (datos, variables, modelado, gráficos)
 ├── config/parametros.py       # rutas, periodo de datos y definición del objetivo
 ├── models/                    # modelo final (json + metadatos) para la web
@@ -82,7 +83,7 @@ Ejecutar los notebooks **en orden**, cada uno desde su carpeta:
    ```
    Luego se elige el kernel **Python 3.11 (PyCaret)** para ese notebook.
 3. `modelamiento/02_random_forest_hiperparametros` → `03_evaluacion` (este último exporta el modelo de la web).
-4. Análisis complementarios, que no modifican el modelo: `modelamiento/04_desbalance`, `05_direccion_y_lineas_base` y `06_sensibilidad_objetivo`.
+4. Análisis complementarios, que no modifican el modelo: `modelamiento/04_desbalance`, `05_direccion_y_lineas_base`, `06_sensibilidad_objetivo` y `07_estrategias_bot`.
 
 ### Pruebas automáticas
 
