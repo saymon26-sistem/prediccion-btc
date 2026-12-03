@@ -12,7 +12,3 @@ export const DIRECCION = {
   alcistasNormal: 49.5,
   retornoConAlerta: 0.004,         // retorno medio a 4 h tras una alerta, en %
 };
-
-// Filtro de costos del bot (modelamiento 07): solo compra si el movimiento esperado supera k veces el costo
-// total de la operación. Debe coincidir con FACTOR_FILTRO_COSTOS (config/parametros.py) o FILTRO_COSTOS_K.
-export const FILTRO_COSTOS_K = 3;

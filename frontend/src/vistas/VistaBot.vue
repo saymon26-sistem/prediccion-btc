@@ -6,7 +6,7 @@ import Cifra from "../componentes/Cifra.vue";
 import Feed from "../componentes/Feed.vue";
 import Grafico from "../componentes/Grafico.vue";
 import { cierreDeVela, fechaCorta, fechaUTC, fechaHora, hora, numero, pct, tono, usd } from "../formato";
-import { DIRECCION, FILTRO_COSTOS_K } from "../hallazgos";
+import { DIRECCION } from "../hallazgos";
 
 const r = computed(() => almacen.bot.resumen);
 const mantenerBtc = computed(() => {
@@ -53,8 +53,8 @@ const grafico = computed(() => {
       <h2>Bot simulado</h2>
       <p class="suave">
         Opera desde el {{ fechaUTC(config.bot_inicio) }} con {{ usd(config.saldo_inicial, 0) }} ficticios y precios reales.
-        Con cada alerta del modelo, si el movimiento esperado supera {{ FILTRO_COSTOS_K }} veces los costos de la operación
-        (≈ {{ pct(FILTRO_COSTOS_K * costoPorOperacion, 1) }}), compra con el {{ pct(config.fraccion_operacion * 100, 0) }} del efectivo y vende 4 horas después,
+        Con cada alerta del modelo<template v-if="config.filtro_costos_k > 0">, si el movimiento esperado supera {{ config.filtro_costos_k }} veces los costos de la operación
+        (≈ {{ pct(config.filtro_costos_k * costoPorOperacion, 1) }})</template>, compra con el {{ pct(config.fraccion_operacion * 100, 0) }} del efectivo y vende 4 horas después,
         pagando {{ pct(config.comision * 100, 1) }} de comisión y {{ pct(config.deslizamiento * 100, 2) }} de deslizamiento por lado.
       </p>
     </div>
@@ -69,8 +69,9 @@ const grafico = computed(() => {
         frente a ≈ {{ pct(costoPorOperacion, 1) }} de costos por operación.
       </p>
       <p>
-        El filtro de costos hace que pierda menos porque opera menos veces, no porque acierte más: en 2025 y 2026
-        ninguna regla del bot superó a solo mantener BTC después de costos.
+        El filtro de costos hace que pierda menos porque opera menos veces, no porque acierte más: en 2025, elegir
+        al azar el mismo número de alertas dio un resultado parecido, y en 2025 y 2026 ninguna regla del bot superó a
+        solo mantener BTC después de costos.
       </p>
       <p class="nota">Fuente: evaluación con datos de 2025 y de enero a octubre de 2026 (modelamientos 05 y 07).</p>
     </div>

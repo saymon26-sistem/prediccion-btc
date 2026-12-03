@@ -13,7 +13,7 @@ Evaluación final en **prueba (enero–octubre 2026)**, con datos que ningún pa
 - **Anticipa CUÁNDO, no HACIA DÓNDE.** Con la misma probabilidad, el ROC-AUC es 0,660 para subidas fuertes, 0,632 para bajadas fuertes y 0,674 para movimientos fuertes en cualquier dirección; la diferencia entre subidas y bajadas no es significativa. Tras una señal aumentan casi por igual las subidas (13,6 % → 20,8 %) y las bajadas fuertes (13,9 % → 19,8 %), y el retorno medio a 4 h es prácticamente cero.
 - **Mejora pequeña pero medible sobre reglas simples.** Una regresión logística con solo `vol_24h_rel` logra ROC-AUC 0,605, y con la hora del día 0,62–0,63; XGBoost (0,660) las supera de forma significativa en ROC-AUC.
 - **Elección del modelo:** en validación, XGBoost, Random Forest y la regresión logística empatan estadísticamente en F1.
-- **Valor económico:** con comisión y deslizamiento ninguna estrategia de compra es rentable. En `modelamiento/07_estrategias_bot`, ninguna regla del bot supera a comprar y mantener BTC, ni en validación 2025 ni en prueba 2026. Un **filtro de costos** (comprar solo si el movimiento esperado supera 3 veces el 0,3 % de costos) reduce la pérdida simulada (invirtiendo todo el capital en cada compra) de −93,9 % a −34,6 % en 2025 y de −91,5 % a −36,4 % en 2026, porque opera menos: cada operación sigue perdiendo en promedio entre 0,25 % y 0,30 %.
+- **Valor económico:** con comisión y deslizamiento ninguna estrategia de compra es rentable. En `modelamiento/07_estrategias_bot`, ninguna regla del bot supera a comprar y mantener BTC, ni en validación 2025 ni en prueba 2026. Un **filtro de costos** (comprar solo si el movimiento esperado supera 3 veces el 0,3 % de costos) reduce la pérdida simulada (invirtiendo todo el capital en cada compra) de −93,9 % a −34,6 % en 2025 y de −91,5 % a −36,4 % en 2026, porque opera menos: cada operación sigue perdiendo en promedio entre 0,25 % y 0,30 %. Un control con 1.000 selecciones al azar del mismo número de alertas (165) da en promedio −37,2 % en 2025, y el 33 % de ellas iguala o supera al filtro: no hay evidencia de que el filtro elija mejores momentos que el azar.
 - **¿Por qué 4 h y 1σ?** En `modelamiento/06_sensibilidad_objetivo`, con 9 definiciones alternativas del objetivo, 4 h / 1σ resulta razonable. Los umbrales más altos logran un ROC-AUC mayor porque preguntan por eventos más raros, no porque el modelo aporte más. La conclusión "intensidad, no dirección" se mantiene, con un componente de dirección pequeño.
 
 **Recomendación:** usar el modelo como **alerta de volatilidad** para la gestión de riesgo, no como señal de compra.
@@ -88,7 +88,7 @@ Ejecutar los notebooks **en orden**, cada uno desde su carpeta:
 
 ### Pruebas automáticas
 
-Comprueban cuatro garantías del proyecto, **sin internet** y sin ejecutar los notebooks, con un mes real de velas de ejemplo (`tests/datos/`):
+Comprueban cinco garantías del proyecto, **sin internet** y sin ejecutar los notebooks, con un mes real de velas de ejemplo (`tests/datos/`):
 
 | Archivo | Qué comprueba |
 |---|---|
@@ -96,6 +96,7 @@ Comprueban cuatro garantías del proyecto, **sin internet** y sin ejecutar los n
 | `tests/test_app.py` | La aplicación web lee las velas y calcula exactamente las mismas variables que el entrenamiento |
 | `tests/test_particion.py` | La partición temporal no mezcla periodos y respeta el embargo de 4 horas |
 | `tests/test_bot.py` | El bot no compra si el movimiento esperado no cubre el filtro de costos, y sí compra cuando lo cubre |
+| `tests/test_ajustes.py` | Un `FILTRO_COSTOS_K` negativo o que no es un número se reemplaza por el valor por defecto, con un aviso en el log |
 
 ```powershell
 pip install -r requirements.txt -r requirements-app.txt
@@ -120,8 +121,8 @@ Web propia (sin plantillas ni constructores de páginas): **FastAPI** en el back
 **Bot simulado (paper trading):** opera con dinero ficticio sobre precios reales de Binance. Con cada alerta del modelo,
 si el movimiento esperado supera *k* veces el costo total de la operación (filtro de costos, *k* = 3, elegido en
 `modelamiento/07_estrategias_bot`), compra con una fracción del efectivo y vende 4 horas después, pagando comisión y
-deslizamiento. *k* se cambia con la variable de entorno `FILTRO_COSTOS_K` (`0` apaga el filtro); si se cambia, hay que
-actualizar también `FILTRO_COSTOS_K` en `frontend/src/hallazgos.js`, que usa la web para explicar la regla. Es un **experimento**: muestra
+deslizamiento. *k* se cambia con la variable de entorno `FILTRO_COSTOS_K` (`0` apaga el filtro; un valor negativo o que no
+sea un número se ignora con un aviso en el log) y la web lo lee de `/api/estado` para explicar la regla. Es un **experimento**: muestra
 que usar el modelo como señal de compra no es rentable, porque tras una alerta solo el ≈ 51 % de los movimientos fuertes es
 al alza. Es **determinista**: al arrancar reconstruye todo su historial desde `BOT_INICIO`, así no pierde nada aunque el
 servidor se reinicie.

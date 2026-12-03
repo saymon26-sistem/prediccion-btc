@@ -99,6 +99,7 @@ def diferencia_rentabilidad(patrimonio: pd.Series, referencia: pd.Series,
 
 
 def nombre_filtro(factor: float) -> str:
+    """Nombre de la estrategia (b) con filtro de costos de factor `factor`, usado en tablas y figuras."""
     return f"b) Filtro de costos, k = {factor}"
 
 
@@ -132,3 +133,37 @@ def simular_estrategias(senales: dict[str, pd.Series], cierres: pd.Series, crear
         patrimonios[COMPRAR_Y_MANTENER], pd.DataFrame(columns=["entrada", "rentabilidad_pct"]), semilla,
     )
     return pd.DataFrame(resumen).T, patrimonios
+
+
+def alertas_al_azar(alerta: pd.Series, operaciones: int, horizonte_h: int, generador: np.random.Generator) -> pd.Series:
+    """Señal en `operaciones` horas con alerta elegidas al azar, separadas al menos `horizonte_h` horas.
+
+    La separación garantiza que el bot pueda comprar en todas (nunca está ocupado), y se descartan las
+    últimas `horizonte_h` horas para que todas las operaciones alcancen a cerrarse. Así el bot opera
+    exactamente `operaciones` veces, igual que la estrategia con la que se compara.
+    """
+    elegidas: list[pd.Timestamp] = []
+    separacion = pd.Timedelta(hours=horizonte_h)
+    candidatas = alerta.index[alerta & (alerta.index <= alerta.index[-1] - separacion)]
+    for hora in generador.permutation(candidatas):
+        if all(abs(hora - otra) >= separacion for otra in elegidas):
+            elegidas.append(hora)
+            if len(elegidas) == operaciones:
+                break
+    return pd.Series(alerta.index.isin(elegidas), index=alerta.index)
+
+
+def control_al_azar(alerta: pd.Series, cierres: pd.Series, operaciones: int, crear_bot, horizonte_h: int,
+                    repeticiones: int, semilla: int) -> pd.DataFrame:
+    """Rentabilidad total y retorno medio por operación del bot en `repeticiones` selecciones al azar de alertas."""
+    generador = np.random.default_rng(semilla)
+    resultados = []
+    for _ in range(repeticiones):
+        bot = crear_bot()
+        patrimonio = simular_bot(bot, cierres, alertas_al_azar(alerta, operaciones, horizonte_h, generador))
+        resultados.append({
+            "rentabilidad total (%)": (patrimonio.iloc[-1] / patrimonio.iloc[0] - 1) * 100,
+            "operaciones": len(bot.operaciones),
+            "retorno medio por operación (%)": bot.tabla_operaciones()["rentabilidad_pct"].mean(),
+        })
+    return pd.DataFrame(resultados)
