@@ -5,6 +5,10 @@ Proyecto de Análisis de Datos · Simon Hurtado · Ingeniería de Sistemas, Fund
 **Pregunta:** ¿el precio de Bitcoin subirá en las próximas 4 horas más de lo que normalmente se mueve (más de 1 desviación esperada según la volatilidad reciente)?
 Clasificación binaria supervisada (métrica F1) con datos horarios de Binance desde 2021, desplegada en una aplicación web.
 
+**Aplicación en vivo:** https://prediccion-btc.onrender.com (alerta de movimiento fuerte, bot simulado con precios reales y metas de retiro). Si tarda en cargar, el servidor gratuito se está encendiendo; espera unos segundos.
+
+**Informe escrito (APA 7):** [`presentacion/informe_prediccion_btc.docx`](presentacion/informe_prediccion_btc.docx)
+
 ## Resultados
 
 Evaluación final en **prueba (enero–octubre 2026)**, con datos que ningún paso anterior usó (`modelamiento/03_evaluacion` y `05_direccion_y_lineas_base`):
